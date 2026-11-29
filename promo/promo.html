@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启航 · StartupManager — 宣传片</title>
+<style>
+  :root {
+    --bg:#0F1117; --panel:#171B24; --line:#2A3142; --ink:#E8ECF4; --muted:#B3BDCD; --subtle:#AAB4C5;
+    --accent:#6366F1; --accent-deep:#C7D2FE; --teal:#2DD4BF; --success:#34D399; --danger:#F87171; --warn:#FBBF24;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:100%; height:100%; background:var(--bg); overflow:hidden;
+    font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased; color:var(--ink); display:flex; align-items:center; justify-content:center; }
+  .stage { position:relative; width:100vw; aspect-ratio:16/9; overflow:hidden;
+    background:radial-gradient(1200px 700px at 72% -10%, rgba(99,102,241,.28), transparent 60%),
+      radial-gradient(1000px 700px at 8% 110%, rgba(45,212,191,.14), transparent 55%),
+      linear-gradient(180deg,#10131b 0%,#0D0F15 100%); }
+  .grid { position:absolute; inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:radial-gradient(1000px 700px at 50% 40%,#000 30%,transparent 78%);
+    mask-image:radial-gradient(1000px 700px at 50% 40%,#000 30%,transparent 78%); opacity:.5; }
+  .glow { position:absolute; width:640px; height:640px; left:50%; top:42%; transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(99,102,241,.24), transparent 62%); filter:blur(10px); animation:breathe 7s ease-in-out infinite; }
+  @keyframes breathe { 0%,100%{opacity:.55; transform:translate(-50%,-50%) scale(1);} 50%{opacity:1; transform:translate(-50%,-50%) scale(1.12);} }
+
+  .scene { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; opacity:0; visibility:hidden; transition:opacity .7s cubic-bezier(.22,.61,.36,1), visibility .7s; }
+  .scene.on { opacity:1; visibility:visible; }
+  .fade-item { opacity:0; transform:translateY(22px); transition:opacity .6s cubic-bezier(.22,.61,.36,1), transform .6s cubic-bezier(.22,.61,.36,1); }
+  .scene.on .fade-item { opacity:1; transform:translateY(0); }
+  .d1{transition-delay:.12s;} .d2{transition-delay:.28s;} .d3{transition-delay:.44s;} .d4{transition-delay:.6s;}
+
+  .eyebrow { font-size:15px; letter-spacing:.42em; text-transform:uppercase; color:var(--accent-deep); font-weight:600; margin-bottom:22px; }
+  .kicker { font-size:19px; color:var(--accent-deep); letter-spacing:.12em; font-weight:600; margin-bottom:22px; }
+  .headline { font-size:56px; font-weight:800; letter-spacing:.01em; line-height:1.16; }
+  .headline .hi { color:var(--accent-deep); }
+  .headline.xl { font-size:72px; line-height:1.12; }
+  .sub { font-size:23px; color:var(--muted); margin-top:22px; font-weight:400; line-height:1.6; max-width:1040px; }
+  .hero-sub { font-size:21px; color:var(--muted); margin-top:16px; }
+
+  .logo { display:flex; align-items:center; gap:22px; justify-content:center; }
+  .logo-mark { width:84px; height:84px; border-radius:24px; display:grid; place-items:center;
+    background:linear-gradient(135deg,#818cf8,#6366F1 45%,#4f46e5);
+    box-shadow:0 18px 60px rgba(99,102,241,.55), inset 0 1px 0 rgba(255,255,255,.35);
+    font-size:40px; font-weight:800; color:#F9FAFB; }
+  .logo-word { text-align:left; }
+  .logo-zh { font-size:54px; font-weight:800; letter-spacing:.08em; line-height:1; }
+  .logo-en { font-size:18px; font-weight:600; color:var(--muted); letter-spacing:.14em; margin-top:10px; }
+
+  .sources { display:flex; gap:18px; margin-top:44px; flex-wrap:wrap; justify-content:center; }
+  .chip { display:flex; align-items:center; gap:13px; padding:17px 24px; border-radius:18px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)); border:1px solid var(--line);
+    font-size:20px; font-weight:600; color:var(--ink); box-shadow:0 10px 34px rgba(0,0,0,.35); }
+  .chip .ic { font-size:26px; }
+  .chip small { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-top:2px; }
+
+  .ic-tile { width:126px; height:126px; border-radius:34px; display:grid; place-items:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)); border:1px solid var(--line);
+    box-shadow:0 24px 60px rgba(0,0,0,.45); font-size:60px; margin-bottom:26px; }
+
+  .window { border-radius:18px; overflow:hidden; background:var(--panel); border:1px solid var(--line);
+    box-shadow:0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03); }
+  .titlebar { display:flex; align-items:center; gap:8px; height:42px; padding:0 16px;
+    background:linear-gradient(180deg,#171B24,#12161E); border-bottom:1px solid var(--line); }
+  .dot { width:12px; height:12px; border-radius:50%; }
+  .dot.r{background:#F87171;} .dot.y{background:#FBBF24;} .dot.g{background:#34D399;}
+  .titlebar .t { margin-left:10px; font-size:13px; color:var(--muted); }
+  .shot { width:100%; height:100%; object-fit:cover; display:block; }
+
+  .statuses { display:flex; gap:20px; margin-top:44px; }
+  .stat { display:flex; align-items:center; gap:14px; padding:18px 26px; border-radius:16px;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); font-size:20px; font-weight:600; }
+  .stat .d { width:14px; height:14px; border-radius:50%; }
+  .stat.run .d{background:var(--success); box-shadow:0 0 14px var(--success);}
+  .stat.stop .d{background:var(--muted);}
+  .stat.unk .d{background:var(--warn); box-shadow:0 0 14px var(--warn);}
+  .stat small{display:block; font-size:13px; font-weight:500; color:var(--muted); margin-top:2px;}
+
+  .actions { display:flex; gap:16px; margin-top:44px; flex-wrap:wrap; justify-content:center; }
+  .act { padding:16px 26px; border-radius:16px; font-size:20px; font-weight:700;
+    background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.4); color:var(--accent-deep); }
+  .act.muted { background:rgba(255,255,255,.04); border-color:var(--line); color:var(--ink); }
+
+  .duo { display:flex; gap:24px; align-items:center; margin-top:40px; }
+  .duo .frame { width:440px; }
+  .duo .frame .window { height:300px; }
+
+  .scene.split { flex-direction:row; gap:44px; padding:0 60px; align-items:center; justify-content:center; }
+  .split-text { width:30%; text-align:left; }
+  .split-text .headline { font-size:42px; }
+  .split-side { width:18%; text-align:left; }
+  .side-item { font-size:15px; color:var(--muted); padding:11px 0; border-top:1px solid var(--line); line-height:1.5; }
+  .side-item:first-child { border-top:none; }
+  .shot-portrait { height:70%; border-radius:16px; overflow:hidden; border:1px solid var(--line);
+    background:var(--panel); box-shadow:0 30px 90px rgba(0,0,0,.55); display:flex; }
+  .shot-portrait img { height:100%; width:auto; display:block; }
+
+  .honest { display:flex; flex-direction:column; gap:14px; margin-top:40px; }
+  .honest .row { display:flex; align-items:center; gap:16px; justify-content:flex-start; text-align:left;
+    padding:16px 22px; border-radius:14px; min-width:640px; background:rgba(255,255,255,.03); border:1px solid var(--line); font-size:19px; }
+  .honest .row .m { color:var(--subtle); font-size:22px; }
+
+  .badges { display:flex; gap:14px; margin-top:40px; flex-wrap:wrap; justify-content:center; }
+  .badge { padding:14px 22px; border-radius:14px; font-size:18px; font-weight:600; background:rgba(255,255,255,.04); border:1px solid var(--line); }
+  .foot { position:absolute; left:0; right:0; bottom:34px; display:flex; justify-content:center; gap:34px; font-size:14px; color:var(--subtle); }
+  .foot b { color:var(--ink); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="grid"></div>
+  <div class="glow"></div>
+
+  <section class="scene on" id="s-hook">
+    <div class="eyebrow fade-item d1">Windows 开机自启动</div>
+    <div class="headline xl fade-item d2">一开机，几十个程序<br><span class="hi">在抢跑</span></div>
+    <div class="sub fade-item d3">你的电脑，可能正在被悄悄拖慢。</div>
+  </section>
+
+  <section class="scene" id="s-friction">
+    <div class="kicker fade-item d1">THE HIDDEN FOUR</div>
+    <div class="headline fade-item d2">它们散落在 <span class="hi">4 个地方</span></div>
+    <div class="sources">
+      <div class="chip fade-item d3"><span class="ic">⚙️</span><span>Windows 服务<small>SYSTEM 服务</small></span></div>
+      <div class="chip fade-item d3"><span class="ic">🧩</span><span>注册表 Run<small>登录时启动</small></span></div>
+      <div class="chip fade-item d4"><span class="ic">📂</span><span>启动文件夹<small>快捷方式</small></span></div>
+      <div class="chip fade-item d4"><span class="ic">🕒</span><span>计划任务<small>开机 / 定时</small></span></div>
+    </div>
+    <div class="sub fade-item d4" style="margin-top:36px;">想清理，却要一个个手动翻。</div>
+  </section>
+
+  <section class="scene" id="s-turn">
+    <div class="kicker fade-item d1">ONE SCREEN · ALL OF THEM</div>
+    <div class="headline fade-item d2">一个界面，<span class="hi">全部扫出来</span></div>
+    <div style="margin-top:36px; width:72%;" class="fade-item d3">
+      <div class="window">
+        <div class="titlebar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="t">启航 · 开机启动管理器</span></div>
+        <img class="shot" src="assets/screenshot-dark.png" alt="启航主界面">
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-status">
+    <div class="kicker fade-item d1">TRI-STATE</div>
+    <div class="headline fade-item d2">谁在跑，<span class="hi">一眼看清</span></div>
+    <div class="statuses">
+      <div class="stat run fade-item d3"><span class="d"></span><span>运行中<small>精确匹配</small></span></div>
+      <div class="stat stop fade-item d3"><span class="d"></span><span>未运行<small>可靠匹配</small></span></div>
+      <div class="stat unk fade-item d4"><span class="d"></span><span>状态未知<small>间接拉起</small></span></div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-actions">
+    <div class="kicker fade-item d1">STOP · RESTART · TOGGLE</div>
+    <div class="headline fade-item d2">想管谁，<span class="hi">点一下就好</span></div>
+    <div class="actions">
+      <div class="act fade-item d3">⏹ 停止</div>
+      <div class="act fade-item d3">↻ 重启</div>
+      <div class="act fade-item d4">✅ 启用</div>
+      <div class="act muted fade-item d4">⛔ 禁用</div>
+    </div>
+    <div class="sub fade-item d4" style="margin-top:32px;">Ctrl / Shift 多选，批量操作，未知状态自动跳过。</div>
+  </section>
+
+  <section class="scene" id="s-preview">
+    <div class="kicker fade-item d1">IMPACT PREVIEW</div>
+    <div class="ic-tile fade-item d2">👁️</div>
+    <div class="headline fade-item d3">每一步，先预览</div>
+    <div class="hero-sub fade-item d4">纯计算，零副作用</div>
+  </section>
+
+  <section class="scene split" id="s-protect">
+    <div class="split-text">
+      <div class="kicker fade-item d1">PROTECT</div>
+      <div class="headline fade-item d2" style="text-align:left;">关键服务，<br><span class="hi">受保护</span></div>
+      <div class="hero-sub fade-item d3" style="text-align:left;">RpcSs、WinDefend 默认不可删。</div>
+    </div>
+    <div class="shot-portrait fade-item d3"><img src="assets/settings-dark-danger.png" alt="危险模式"></div>
+    <div class="split-side">
+      <div class="side-item fade-item d3">可自定义保护名单</div>
+      <div class="side-item fade-item d4">删除需二次输入名称</div>
+      <div class="side-item fade-item d4">永久操作前自动备份</div>
+    </div>
+  </section>
+
+  <section class="scene split" id="s-add">
+    <div class="split-text">
+      <div class="kicker fade-item d1">ADD YOUR OWN</div>
+      <div class="headline fade-item d2" style="text-align:left;">把常用程序，<br><span class="hi">也交给启航</span></div>
+      <div class="hero-sub fade-item d3" style="text-align:left;">EXE、脚本、服务、系统任务，都能加。</div>
+    </div>
+    <div class="shot-portrait fade-item d3"><img src="assets/add-entry-dark.png" alt="新增启动项"></div>
+    <div class="split-side">
+      <div class="side-item fade-item d3">EXE / 脚本</div>
+      <div class="side-item fade-item d4">服务 / 系统任务</div>
+      <div class="side-item fade-item d4">可选 PowerShell 主机</div>
+    </div>
+  </section>
+
+  <section class="scene split" id="s-host">
+    <div class="split-text">
+      <div class="kicker fade-item d1">POWERSHELL HOST</div>
+      <div class="headline fade-item d2" style="text-align:left;">脚本，选好<br><span class="hi">PowerShell 主机</span></div>
+      <div class="hero-sub fade-item d3" style="text-align:left;">自动扫描系统安装目录与 PATH。</div>
+    </div>
+    <div class="shot-portrait fade-item d3"><img src="assets/powershell-host-select.png" alt="PowerShell 主机"></div>
+    <div class="split-side">
+      <div class="side-item fade-item d3">Windows PowerShell</div>
+      <div class="side-item fade-item d4">PowerShell 7 (pwsh)</div>
+      <div class="side-item fade-item d4">显示主机与版本</div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-theme">
+    <div class="kicker fade-item d1">LIGHT · DARK · SYSTEM</div>
+    <div class="headline fade-item d2">深色 / 浅色 / <span class="hi">跟随系统</span></div>
+    <div class="duo fade-item d3">
+      <div class="frame"><div class="window"><img class="shot" src="assets/screenshot-light.png" alt="浅色模式"></div></div>
+      <div class="frame"><div class="window"><img class="shot" src="assets/screenshot-dark.png" alt="深色模式"></div></div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-bilingual">
+    <div class="kicker fade-item d1">ZH · EN</div>
+    <div class="headline fade-item d2">中英双语，<span class="hi">一键切换</span></div>
+    <div style="margin-top:34px; width:58%;" class="fade-item d3">
+      <div class="window">
+        <div class="titlebar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="t">设置 · 语言</span></div>
+        <img class="shot" src="assets/settings-english.png" alt="中英双语">
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-honest">
+    <div class="kicker fade-item d1">THE HONEST WALL</div>
+    <div class="headline fade-item d2">坦白说，<span class="hi">有些事它不做</span></div>
+    <div class="honest">
+      <div class="row fade-item d3"><span class="m">🚫</span>不管理内核驱动，只管理 Win32 服务</div>
+      <div class="row fade-item d3"><span class="m">🔍</span>商店应用配置路径不同时，可能显示「未运行」</div>
+      <div class="row fade-item d4"><span class="m">🔐</span>需要管理员权限才能运行</div>
+    </div>
+  </section>
+
+  <section class="scene" id="s-outro">
+    <div class="logo fade-item d1">
+      <div class="logo-mark">启</div>
+      <div class="logo-word"><div class="logo-zh">启航</div><div class="logo-en">QIHANG · STARTUP MANAGER</div></div>
+    </div>
+    <div class="headline fade-item d2" style="margin-top:30px;">让每次开机，都<span class="hi">井然有序</span></div>
+    <div class="badges">
+      <div class="badge fade-item d3">免费 · Free</div>
+      <div class="badge fade-item d3">本地 · Local Only</div>
+      <div class="badge fade-item d4">开源 · Apache 2.0</div>
+      <div class="badge fade-item d4">v1.5.0</div>
+    </div>
+    <div class="foot"><span><b>启航</b> · StartupManager</span><span>github.com/tianyuzpr/startup-manager</span></div>
+  </section>
+</div>
+
+<script>
+  const scenes = Array.from(document.querySelectorAll('.scene'));
+  const show = id => { scenes.forEach(s => s.classList.remove('on')); document.getElementById(id).classList.add('on'); };
+  const params = new URLSearchParams(location.search);
+  const forced = params.get('scene');
+  if (forced) { show(forced); }
+</script>
+</body>
+</html>
