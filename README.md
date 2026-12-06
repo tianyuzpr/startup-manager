@@ -178,9 +178,20 @@
 | `StartupManager.Platform.MacOS` | `net10.0` | launchd / 登录项 / Homebrew services |
 | `StartupManager.Platform.Bsd` | `net10.0` | FreeBSD rc.d / OpenBSD rcctl |
 | `StartupManager.Cli` | `net10.0` | 跨平台命令行 `qihang` |
+| `StartupManager.Gui.Avalonia` | `net10.0` | 跨平台图形界面 `qihang-gui`（Avalonia） |
 
-- **Windows**：继续使用原 WPF 界面，最低 **Windows 10 1607**。.NET 10 不支持 Windows XP / 7 / 8.1，XP 的 legacy 二进制需要单独维护。
-- **macOS / Linux / BSD**：通过 CLI 管理启动项。
+- **Windows**：WPF 界面为默认发行版，最低 **Windows 10 1607**；也可使用 Avalonia 界面或 CLI。.NET 10 不支持 Windows XP / 7 / 8.1，XP 的 legacy 二进制需要单独维护。
+- **macOS / Linux / BSD**：使用 Avalonia 图形界面 `qihang-gui` 或 CLI `qihang`。
+
+### 图形界面与 CLI
+
+图形界面（Avalonia，Windows / Linux / macOS）：
+
+```powershell
+dotnet run --project src/StartupManager.Gui.Avalonia
+```
+
+发布为自包含单文件后，Linux / macOS 解压即用 `qihang-gui`；Linux 需要 X11 或 Wayland 桌面环境以及 `libice6`、`libsm6`、`libfontconfig1`、`fonts-noto-cjk` 等基础库。
 
 ### CLI 用法
 

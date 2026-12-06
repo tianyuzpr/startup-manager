@@ -178,9 +178,20 @@ From 2.0 the project is split into a cross-platform core, one project per platfo
 | `StartupManager.Platform.MacOS` | `net10.0` | launchd / Login Items / Homebrew services |
 | `StartupManager.Platform.Bsd` | `net10.0` | FreeBSD rc.d / OpenBSD rcctl |
 | `StartupManager.Cli` | `net10.0` | Cross-platform `qihang` command line |
+| `StartupManager.Gui.Avalonia` | `net10.0` | Cross-platform `qihang-gui` desktop UI (Avalonia) |
 
-- **Windows**: keeps the original WPF UI, minimum **Windows 10 1607**. .NET 10 does not run on Windows XP / 7 / 8.1; an XP legacy binary would have to be maintained separately.
-- **macOS / Linux / BSD**: managed through the CLI.
+- **Windows**: the WPF UI is the default build and needs **Windows 10 1607**; the Avalonia UI and the CLI are also available. .NET 10 does not run on Windows XP / 7 / 8.1; an XP legacy binary would have to be maintained separately.
+- **macOS / Linux / BSD**: use the Avalonia `qihang-gui` desktop UI or the `qihang` CLI.
+
+### Desktop UI and CLI
+
+Desktop UI (Avalonia, Windows / Linux / macOS):
+
+```powershell
+dotnet run --project src/StartupManager.Gui.Avalonia
+```
+
+After publishing as a self-contained single file, Linux / macOS users extract and run `qihang-gui`; Linux needs an X11 or Wayland desktop plus `libice6`, `libsm6`, `libfontconfig1`, `fonts-noto-cjk` and similar.
 
 ### CLI
 

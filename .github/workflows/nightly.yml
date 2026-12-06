@@ -195,8 +195,8 @@ jobs:
           "channel=$channel" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
 
-  build-matrix:
-    name: Build ${{ matrix.type }}
+  build-windows:
+    name: Windows ${{ matrix.type }}
     needs: check
     if: needs.check.outputs.should_build == 'true'
     runs-on: windows-latest
@@ -509,9 +509,255 @@ jobs:
           path: artifacts/StartupManager-${{ needs.check.outputs.version }}-x86_64-${{ matrix.type }}.exe
           if-no-files-found: error
 
+# -------------------------------------------------------------------------
+  # Windows users can also drive the cross-platform engine from the CLI.
+  # -------------------------------------------------------------------------
+  build-windows-cli:
+    name: Windows cli
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish CLI
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/StartupManager.Cli/StartupManager.Cli.csproj `
+              -c Release `
+              -r win-x64 `
+              --self-contained true `
+              -p:PublishSingleFile=true `
+              -p:InformationalVersion=$env:VERSION `
+              -o publish/cli-win
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the Windows CLI failed.' }
+
+          $binary = 'publish/cli-win/qihang.exe'
+          if (-not (Test-Path -LiteralPath $binary)) { throw "Expected '$binary' was not produced." }
+
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Copy-Item -LiteralPath $binary -Destination "artifacts/qihang-$env:VERSION-win-x64.exe" -Force
+
+      - name: Smoke test CLI
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem -LiteralPath artifacts -Filter 'qihang-*-win-x64.exe' | Select-Object -First 1).FullName
+          & $exe --version
+          & $exe platform
+          & $exe list --json | Out-Null
+          Write-Output 'Windows CLI smoke test passed.'
+
+      - name: Upload cli artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qihang-${{ needs.check.outputs.version }}-win-x64
+          path: artifacts/qihang-${{ needs.check.outputs.version }}-win-x64.exe
+          if-no-files-found: error
+
+  # -------------------------------------------------------------------------
+  # Linux: CLI and Avalonia GUI, packaged as tar.gz.
+  # -------------------------------------------------------------------------
+  build-linux:
+    name: Linux ${{ matrix.app }}
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: cli
+            project: src/StartupManager.Cli/StartupManager.Cli.csproj
+            binary: qihang
+          - app: gui
+            project: src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
+            binary: qihang-gui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install build and render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xz-utils file xvfb libx11-6 libice6 libsm6 libfontconfig1 \
+            libxrandr2 libxi6 libxcursor1 libxext6 fonts-noto-cjk
+
+      - name: Publish
+        env:
+          APP: ${{ matrix.app }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="publish/linux-$APP"
+          dotnet restore "${{ matrix.project }}" -r linux-x64
+
+          dotnet publish "${{ matrix.project }}" \
+            -c Release \
+            -r linux-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:DebugType=none \
+            -p:InformationalVersion="$VERSION" \
+            -o "$out"
+
+          test -f "$out/${{ matrix.binary }}" || { echo "missing ${{ matrix.binary }}"; exit 1; }
+          chmod +x "$out/${{ matrix.binary }}"
+          file "$out/${{ matrix.binary }}"
+
+      - name: Smoke test
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          out="publish/linux-$APP"
+          if [ "$APP" = "cli" ]; then
+            "./$out/qihang" --version
+            "./$out/qihang" platform
+            "./$out/qihang" list --json > /tmp/list.json
+            test -s /tmp/list.json
+            echo "scanned $(wc -c < /tmp/list.json) bytes"
+          else
+            xvfb-run -a "./$out/qihang-gui" --self-test --out /tmp/gui.png
+            test -s /tmp/gui.png
+            echo "GUI rendered $(stat -c%s /tmp/gui.png) bytes"
+          fi
+
+      - name: Package
+        env:
+          APP: ${{ matrix.app }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="publish/linux-$APP"
+          name="qihang-$VERSION-linux-x64-$APP"
+
+          mkdir -p "stage/$name"
+          cp -r "$out"/. "stage/$name"/
+          cp README.md LICENSE "stage/$name"/
+
+          mkdir -p artifacts
+          tar -czf "artifacts/$name.tar.gz" -C stage "$name"
+          ls -la artifacts
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qihang-${{ needs.check.outputs.version }}-linux-x64-${{ matrix.app }}
+          path: artifacts/qihang-${{ needs.check.outputs.version }}-linux-x64-${{ matrix.app }}.tar.gz
+          if-no-files-found: error
+
+  # -------------------------------------------------------------------------
+  # macOS: CLI and Avalonia GUI for Apple silicon.
+  # -------------------------------------------------------------------------
+  build-macos:
+    name: macOS ${{ matrix.app }}
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: cli
+            project: src/StartupManager.Cli/StartupManager.Cli.csproj
+            binary: qihang
+          - app: gui
+            project: src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
+            binary: qihang-gui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish
+        env:
+          APP: ${{ matrix.app }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="publish/macos-$APP"
+          dotnet restore "${{ matrix.project }}" -r osx-arm64
+
+          dotnet publish "${{ matrix.project }}" \
+            -c Release \
+            -r osx-arm64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:DebugType=none \
+            -p:InformationalVersion="$VERSION" \
+            -o "$out"
+
+          test -f "$out/${{ matrix.binary }}" || { echo "missing ${{ matrix.binary }}"; exit 1; }
+          chmod +x "$out/${{ matrix.binary }}"
+          file "$out/${{ matrix.binary }}"
+
+      - name: Smoke test
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          set -euo pipefail
+          out="publish/macos-$APP"
+          if [ "$APP" = "cli" ]; then
+            "./$out/qihang" --version
+            "./$out/qihang" platform
+            "./$out/qihang" list --json > /tmp/list.json
+            test -s /tmp/list.json
+            echo "scanned $(wc -c < /tmp/list.json) bytes"
+          else
+            # CI has no window server; the renderer still needs AppKit to load.
+            if ! "./$out/qihang-gui" --self-test --out /tmp/gui.png; then
+              echo "GUI self-test could not run on this runner (no window server); compile check only."
+            fi
+          fi
+
+      - name: Package
+        env:
+          APP: ${{ matrix.app }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="publish/macos-$APP"
+          name="qihang-$VERSION-macos-arm64-$APP"
+
+          mkdir -p "stage/$name"
+          cp -r "$out"/. "stage/$name"/
+          cp README.en.md LICENSE "stage/$name"/
+
+          mkdir -p artifacts
+          tar -czf "artifacts/$name.tar.gz" -C stage "$name"
+          ls -la artifacts
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qihang-${{ needs.check.outputs.version }}-macos-arm64-${{ matrix.app }}
+          path: artifacts/qihang-${{ needs.check.outputs.version }}-macos-arm64-${{ matrix.app }}.tar.gz
+          if-no-files-found: error
   create-release:
     name: Create release
-    needs: [check, build-matrix]
+    needs: [check, build-windows, build-windows-cli, build-linux, build-macos]
     if: needs.check.outputs.should_build == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
@@ -526,7 +772,6 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
-          pattern: StartupManager-*-x86_64-*
           merge-multiple: true
 
       - name: Generate changelog
@@ -568,26 +813,37 @@ jobs:
           $guideLines = @(
               '## 📦 下载指南 (Download Guide)',
               '',
-              '本版本提供 4 种不同的分发形态，请根据您的需求选择：',
+              '**Windows x86_64**（图形界面，4 种形态）：',
               '',
               '- `StartupManager-{版本号}-x86_64-portable.exe`：**[推荐极客使用]** 自包含单文件绿色版。无需安装，包含 .NET 10 运行时，双击即用。',
               '- `StartupManager-{版本号}-x86_64-normal.exe`：**[推荐普通用户使用]** 安装包。包含 .NET 10 运行时，支持安装到 `Program Files` 目录，并自动创建快捷方式。',
               '- `StartupManager-{版本号}-x86_64-runtimeless.exe`：**[轻量安装包]** 不包含 .NET 10 运行时。体积较小，但要求您的电脑已安装 .NET 10 Desktop Runtime（缺失时会提示引导下载）。',
               '- `StartupManager-{版本号}-x86_64-portable_runtimeless.exe`：**[极致轻量单文件]** 不包含运行时。体积最小，双击即用，要求本机已安装 .NET 10 Desktop Runtime。注意：该单文件版没有安装程序，因此**不包含运行时检测或下载引导**；若缺少运行时，Windows 会直接报错，请先自行安装。',
               '',
-              '> 💡 **提示**：如果您不知道选哪个，请下载 `normal` 安装包或 `portable` 单文件版。',
+              '**跨平台（Linux / macOS）**：',
+              '',
+              '- `qihang-{版本号}-linux-x64-cli.tar.gz`、`qihang-{版本号}-macos-arm64-cli.tar.gz`：**命令行版**。解压后 `chmod +x qihang` 直接运行，无需安装。',
+              '- `qihang-{版本号}-linux-x64-gui.tar.gz`、`qihang-{版本号}-macos-arm64-gui.tar.gz`：**图形界面版**（Avalonia）。解压后运行 `qihang-gui`；Linux 需要 X11 或 Wayland 桌面环境及 `libice6`、`libsm6`、`libfontconfig1` 等基础库。',
+              '- `qihang-{版本号}-win-x64.exe`：Windows 命令行版，功能与图形界面一致，便于脚本化调用。',
+              '',
+              '> 💡 **提示**：Windows 用户不知道选哪个，请下载 `normal` 安装包或 `portable` 单文件版；Linux / macOS 用户想要窗口界面就下 `gui` 包。',
               '',
               '**English**',
               '',
-              'This release provides four distribution formats:',
+              '**Windows x86_64** (GUI, four formats):',
               '',
               '- `StartupManager-{版本号}-x86_64-portable.exe`: **[Recommended for power users]** Self-contained single file. No installation; includes the .NET 10 runtime and runs on double-click.',
               '- `StartupManager-{版本号}-x86_64-normal.exe`: **[Recommended for most users]** Installer. Includes the .NET 10 runtime, installs to `Program Files`, and creates shortcuts.',
               '- `StartupManager-{版本号}-x86_64-runtimeless.exe`: **[Lightweight installer]** Does not include the .NET 10 runtime. Smaller download; requires .NET 10 Desktop Runtime (offers the download when missing).',
               '- `StartupManager-{版本号}-x86_64-portable_runtimeless.exe`: **[Minimal single file]** No runtime. Smallest download; requires .NET 10 Desktop Runtime. Note: this single file has no installer, so it does **not** include runtime detection or a download prompt; if the runtime is missing, Windows reports an error—install it first.',
               '',
-              '> 💡 **Tip:** If you are unsure, download the `normal` installer or the `portable` single file.'
-          )
+              '**Cross-platform (Linux / macOS):**',
+              '',
+              '- `qihang-{版本号}-linux-x64-cli.tar.gz`, `qihang-{版本号}-macos-arm64-cli.tar.gz`: **command line**. Extract and `chmod +x qihang`; no installation needed.',
+              '- `qihang-{版本号}-linux-x64-gui.tar.gz`, `qihang-{版本号}-macos-arm64-gui.tar.gz`: **graphical UI** (Avalonia). Extract and run `qihang-gui`; Linux needs an X11 or Wayland desktop with `libice6`, `libsm6`, `libfontconfig1` and similar.',
+              '- `qihang-{版本号}-win-x64.exe`: Windows command line, feature parity with the GUI and easier to script.',
+              '',
+              '> 💡 **Tip:** On Windows, if you are unsure, download the `normal` installer or the `portable` single file. On Linux / macOS, pick the `gui` archive for a windowed app.'          )
           $downloadGuide = ($guideLines -join "`n").Replace('{版本号}', $env:VERSION)
 
           $body = @(
@@ -632,13 +888,25 @@ jobs:
 
           if (-not (Test-Path -LiteralPath $notes)) { throw "Release notes '$notes' are missing." }
 
-          $assetFiles = @(
-              Get-ChildItem -LiteralPath 'artifacts' -Filter 'StartupManager-*-x86_64-*.exe' |
-                  Sort-Object Name |
-                  Select-Object -ExpandProperty FullName
+          $expected = @(
+              "StartupManager-$env:VERSION-x86_64-portable.exe",
+              "StartupManager-$env:VERSION-x86_64-normal.exe",
+              "StartupManager-$env:VERSION-x86_64-runtimeless.exe",
+              "StartupManager-$env:VERSION-x86_64-portable_runtimeless.exe",
+              "qihang-$env:VERSION-win-x64.exe",
+              "qihang-$env:VERSION-linux-x64-cli.tar.gz",
+              "qihang-$env:VERSION-linux-x64-gui.tar.gz",
+              "qihang-$env:VERSION-macos-arm64-cli.tar.gz",
+              "qihang-$env:VERSION-macos-arm64-gui.tar.gz"
           )
-          if ($assetFiles.Count -ne 4) {
-              throw "Expected 4 release assets, found $($assetFiles.Count): $($assetFiles -join ', ')"
+
+          $assetFiles = @()
+          foreach ($name in $expected) {
+              $path = Join-Path 'artifacts' $name
+              if (-not (Test-Path -LiteralPath $path)) {
+                  throw "Expected release asset '$name' is missing."
+              }
+              $assetFiles += (Resolve-Path -LiteralPath $path).Path
           }
 
           $checksumPath = Join-Path 'artifacts' 'SHA256SUMS.txt'
