@@ -246,6 +246,12 @@ jobs:
           dotnet --version
           dotnet --list-sdks
 
+      - name: Restore
+        shell: pwsh
+        run: |
+          # Restore once without a RID so every project is evaluated the same way.
+          dotnet restore StartupManager.slnx
+
       - name: Install Inno Setup
         if: matrix.installer
         shell: pwsh
@@ -515,7 +521,7 @@ jobs:
           path: artifacts/StartupManager-${{ needs.check.outputs.version }}-x86_64-${{ matrix.type }}.exe
           if-no-files-found: error
 
-# -------------------------------------------------------------------------
+  # -------------------------------------------------------------------------
   # Windows users can also drive the cross-platform engine from the CLI.
   # -------------------------------------------------------------------------
   build-windows-cli:
@@ -529,9 +535,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@v4
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Report .NET SDK version
+        shell: pwsh
+        run: |
+          dotnet --version
+          dotnet --list-sdks
+
+      - name: Restore
+        shell: pwsh
+        run: |
+          # Restore once without a RID so every project is evaluated the same way.
+          dotnet restore StartupManager.slnx
 
       - name: Publish CLI
         shell: pwsh
@@ -597,6 +616,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Report .NET SDK version
+        run: |
+          dotnet --version
+          dotnet --list-sdks
+
+      - name: Restore
+        run: |
+          set -euo pipefail
+          dotnet restore StartupManager.slnx
 
       - name: Install build and render dependencies
         run: |
@@ -696,6 +725,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Report .NET SDK version
+        run: |
+          dotnet --version
+          dotnet --list-sdks
+
+      - name: Restore
+        run: |
+          set -euo pipefail
+          dotnet restore StartupManager.slnx
 
       - name: Publish
         env:
