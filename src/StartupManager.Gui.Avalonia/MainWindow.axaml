@@ -1,0 +1,131 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:StartupManager.Gui.Avalonia"
+        x:Class="StartupManager.Gui.Avalonia.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="启航 · 启动项管理器"
+        Width="1180" Height="760"
+        MinWidth="900" MinHeight="560"
+        Background="{DynamicResource QhWindow}"
+        FontFamily="{DynamicResource QhUiFont}">
+
+    <Grid ColumnDefinitions="230,*">
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource QhSidebar}"
+                BorderBrush="{DynamicResource QhBorder}"
+                BorderThickness="0,0,1,0">
+            <StackPanel Margin="20,24,20,20" Spacing="0">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource QhAccent}">
+                        <TextBlock Text="启" Foreground="White" FontSize="18" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="启航" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Classes="caption" Text="{Binding PlatformKind}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Classes="caption" Text="当前平台" Margin="0,24,0,6" />
+                <TextBlock Text="{Binding PlatformName}" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" Text="{Binding OsDescription}" TextWrapping="Wrap" Margin="0,2,0,0" />
+
+                <TextBlock Classes="caption" Text="状态" Margin="0,22,0,6" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" />
+
+                <Grid ColumnDefinitions="*,Auto" Margin="0,26,0,0">
+                    <Button Content="重新扫描" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    <Button Grid.Column="1" Content="🌓" Margin="8,0,0,0" Padding="10,6"
+                            Command="{Binding ToggleThemeCommand}" ToolTip.Tip="切换主题" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Main -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="24,20,24,16">
+
+            <Grid Row="0" ColumnDefinitions="Auto,*">
+                <TextBlock Classes="title" Text="启动项" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding HeaderSummary}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,10">
+                <TextBox Text="{Binding Search}" Watermark="按名称、命令或详情搜索" VerticalContentAlignment="Center" />
+                <ComboBox Grid.Column="1" Width="170" Margin="10,0,0,0"
+                          ItemsSource="{Binding Sources}" SelectedItem="{Binding SourceFilter}" />
+                <ComboBox Grid.Column="2" Width="120" Margin="10,0,0,0"
+                          ItemsSource="{Binding States}" SelectedItem="{Binding StateFilter}" />
+            </Grid>
+
+            <Border Grid.Row="2" Classes="card">
+                <Grid RowDefinitions="Auto,*">
+
+                    <Grid Margin="16,10,16,8" ColumnDefinitions="2*,130,80,70,80">
+                        <TextBlock Classes="caption" Text="名称" />
+                        <TextBlock Grid.Column="1" Classes="caption" Text="来源" />
+                        <TextBlock Grid.Column="2" Classes="caption" Text="范围" />
+                        <TextBlock Grid.Column="3" Classes="caption" Text="启用" />
+                        <TextBlock Grid.Column="4" Classes="caption" Text="状态" />
+                    </Grid>
+
+                    <ListBox Grid.Row="1" x:Name="ItemsList"
+                             ItemsSource="{Binding Filtered}"
+                             SelectedItem="{Binding Selected}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:ItemRow">
+                                <Grid ColumnDefinitions="2*,130,80,70,80" Margin="0,2">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="caption" Text="{Binding CommandLine}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding SourceLabel}" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding ScopeLabel}" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding EnabledLabel}" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="{Binding StateLabel}" FontSize="12" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Grid.Row="1" Classes="caption" Text="没有匹配的启动项"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding !HasItems}" />
+                </Grid>
+            </Border>
+
+            <!-- Detail -->
+            <Border Grid.Row="3" Classes="card" Margin="0,12,0,0" Padding="16,12">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="详情" />
+                    <TextBlock Text="{Binding SelectedCommandLine}"
+                               FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                               FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Classes="caption" Text="{Binding SelectedDetails}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SelectedProtection}"
+                               Foreground="{DynamicResource QhDanger}" FontSize="12"
+                               TextWrapping="Wrap" IsVisible="{Binding HasProtection}" />
+                    <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasSelection}">
+                        <TextBlock Classes="caption" Text="{Binding SelectedSource, StringFormat='来源：{0}'}" />
+                        <TextBlock Classes="caption" Text="{Binding SelectedScope, StringFormat='范围：{0}'}" />
+                        <TextBlock Classes="caption" Text="{Binding SelectedEnabled, StringFormat='启用：{0}'}" />
+                        <TextBlock Classes="caption" Text="{Binding SelectedState, StringFormat='状态：{0}'}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Actions -->
+            <Grid Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{Binding ToggleLabel}" Command="{Binding ToggleCommand}" />
+                    <Button Content="启动" Command="{Binding StartCommand}" />
+                    <Button Content="停止" Command="{Binding StopCommand}" />
+                    <Button Content="删除" Classes="danger" Command="{Binding DeleteCommand}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding BusyText}" VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

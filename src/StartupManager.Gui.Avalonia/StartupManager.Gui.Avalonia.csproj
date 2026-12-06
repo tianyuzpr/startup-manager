@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\build\app.props" />
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>qihang-gui</AssemblyName>
+    <RootNamespace>StartupManager.Gui.Avalonia</RootNamespace>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Version>$(AppEffectiveVersion)</Version>
+    <InformationalVersion>$(AppEffectiveVersion)</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Diagnostics" Version="11.3.23" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StartupManager.Core\StartupManager.Core.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.Windows\StartupManager.Platform.Windows.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.Linux\StartupManager.Platform.Linux.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.MacOS\StartupManager.Platform.MacOS.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.Bsd\StartupManager.Platform.Bsd.csproj" />
+  </ItemGroup>
+
+</Project>

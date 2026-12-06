@@ -22,5 +22,6 @@
     <Project Path="src/StartupManager.Platform.MacOS/StartupManager.Platform.MacOS.csproj" />
     <Project Path="src/StartupManager.Platform.Bsd/StartupManager.Platform.Bsd.csproj" />
     <Project Path="src/StartupManager.Cli/StartupManager.Cli.csproj" />
+    <Project Path="src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj" />
   </Folder>
 </Solution>

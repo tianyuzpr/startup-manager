@@ -1,0 +1,30 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:StartupManager.Gui.Avalonia"
+             x:Class="StartupManager.Gui.Avalonia.App"
+             RequestedThemeVariant="Light">
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://qihang-gui/Styles.axaml" />
+    </Application.Styles>
+
+    <Application.Resources>
+        <FontFamily x:Key="QhUiFont">Segoe UI Variable, Segoe UI, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, Noto Sans SC, WenQuanYi Micro Hei, DejaVu Sans, sans-serif</FontFamily>
+        <SolidColorBrush x:Key="QhWindow" Color="#F6F7FB" />
+        <SolidColorBrush x:Key="QhSidebar" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="QhSurface" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="QhSurfaceAlt" Color="#EEF1F7" />
+        <SolidColorBrush x:Key="QhBorder" Color="#DDE2EC" />
+        <SolidColorBrush x:Key="QhText" Color="#12161E" />
+        <SolidColorBrush x:Key="QhMuted" Color="#5A6478" />
+        <SolidColorBrush x:Key="QhAccent" Color="#6366F1" />
+        <SolidColorBrush x:Key="QhAccentSoft" Color="#E7E8FE" />
+        <SolidColorBrush x:Key="QhSuccess" Color="#16A34A" />
+        <SolidColorBrush x:Key="QhWarning" Color="#D97706" />
+        <SolidColorBrush x:Key="QhDanger" Color="#DC2626" />
+        <SolidColorBrush x:Key="QhDangerSoft" Color="#FEE2E2" />
+        <SolidColorBrush x:Key="QhSelection" Color="#E7E8FE" />
+    </Application.Resources>
+
+</Application>
