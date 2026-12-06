@@ -625,7 +625,9 @@ jobs:
       - name: Restore
         run: |
           set -euo pipefail
-          dotnet restore StartupManager.slnx
+          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly.
+          dotnet restore src/StartupManager.Cli/StartupManager.Cli.csproj
+          dotnet restore src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
 
       - name: Install build and render dependencies
         run: |
@@ -734,7 +736,9 @@ jobs:
       - name: Restore
         run: |
           set -euo pipefail
-          dotnet restore StartupManager.slnx
+          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly.
+          dotnet restore src/StartupManager.Cli/StartupManager.Cli.csproj
+          dotnet restore src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
 
       - name: Publish
         env:
