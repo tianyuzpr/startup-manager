@@ -546,11 +546,12 @@ jobs:
           dotnet --version
           dotnet --list-sdks
 
-      - name: Restore
+      - name: Build CLI
         shell: pwsh
         run: |
-          # Restore with the same runtime identifier publish will use, so publish does not re-resolve.
-          dotnet restore src/StartupManager.Cli/StartupManager.Cli.csproj -r win-x64
+          # Build (and therefore restore) without a runtime identifier first, mirroring the CI job.
+          dotnet build src/StartupManager.Cli/StartupManager.Cli.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Building the Windows CLI failed.' }
 
       - name: Publish CLI
         shell: pwsh
@@ -624,12 +625,11 @@ jobs:
           dotnet --version
           dotnet --list-sdks
 
-      - name: Restore
+      - name: Build
         run: |
           set -euo pipefail
-          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly,
-          # with the runtime identifier publish will use.
-          dotnet restore "${{ matrix.project }}" -r ${{ matrix.rid }}
+          # Build without a runtime identifier first; the solution also contains the Windows-only WPF app.
+          dotnet build "${{ matrix.project }}" -c Release
 
       - name: Install build and render dependencies
         run: |
@@ -735,12 +735,11 @@ jobs:
           dotnet --version
           dotnet --list-sdks
 
-      - name: Restore
+      - name: Build
         run: |
           set -euo pipefail
-          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly,
-          # with the runtime identifier publish will use.
-          dotnet restore "${{ matrix.project }}" -r ${{ matrix.rid }}
+          # Build without a runtime identifier first; the solution also contains the Windows-only WPF app.
+          dotnet build "${{ matrix.project }}" -c Release
 
       - name: Publish
         env:
