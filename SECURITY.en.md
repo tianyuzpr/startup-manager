@@ -63,6 +63,12 @@ All security advisories are published under **Security → Advisories** in the r
 - A process that declares `requireAdministrator` (`app.manifest`), because it rewrites service start types, registry Run keys and scheduled tasks.
 - A process that executes user-configured commands: “Add startup item” supports PowerShell, CMD and EXE.
 - A binary built and distributed by GitHub Actions.
+- A cross-platform CLI (`qihang`) that drives native management tools directly and runs `systemctl`, `service`, `rc-update`, `launchctl`, `rcctl`, `brew`, `crontab` and `sh -c` as `root` / `sudo`.
+
+**Extra attack surface in the CLI:**
+
+- Native commands are invoked with argument arrays and never concatenated into a shell string; however the run-now action for cron / rc.local executes the command the user wrote through `/bin/sh -c`, which is intentional.
+- Enabling or disabling cron and rc.local entries rewrites the user crontab or `/etc/rc.local`; content comes from the user's original line and must not damage other lines.
 
 ---
 
@@ -76,6 +82,8 @@ All security advisories are published under **Security → Advisories** in the r
 | **Build supply chain** | Third-party Actions in `nightly.yml` are not pinned to a commit SHA, or release assets cannot be reconciled with CI records | Including missing checksums and mismatches with `create-release` |
 | **Counterfeit distribution** | Bundled or repackaged builds from “fast download / safe download / P2P downloader” sites, or tampered builds re-signed | See [Counterfeit distribution](#counterfeit-distribution) |
 | **Runtime injection** | An attacker injects a runtime or code into the app so it executes unintended commands with administrator rights | The app runs elevated; rated at least High |
+| **Cross-platform privilege abuse** | Path or name handling in a provider tricks `qihang` into changing an unintended file or service as root (path traversal, symlinks, spoofed unit names) | Runs as root; rated at least High |
+| **Configuration tampering** | An attacker who can write `~/.config/autostart`, user systemd units or a crontab uses the CLI display to mislead the user | Treated like snapshot tampering, rated by impact |
 
 **Out of scope (please file a regular issue):**
 
@@ -83,6 +91,7 @@ All security advisories are published under **Security → Advisories** in the r
 - Suggestions about the snapshot or configuration file format (use a Feature request).
 - Behaviour disputes, UI and accessibility issues, translation errors.
 - The issues above in dev or nightly builds (use a regular issue).
+- Local Linux / macOS escalation unrelated to `qihang` that already requires root on the box.
 
 ---
 
@@ -155,6 +164,9 @@ The following are confirmed **by design** and are not vulnerabilities:
 | --- | --- |
 | The tool needs administrator rights and shows a UAC prompt | Intentional. Without elevation some services and tasks cannot be inventoried correctly. |
 | The single-file build extracts to a temporary directory | Intentional; an unavoidable consequence of single-file plus ReadyToRun. The extraction directory is not a trust boundary—never use it for integrity checks. |
+| `sudo qihang disable <id>` can change a system service | Intentional. The CLI exists to replace running `systemctl disable` by hand, and only for items outside the protected list. |
+| `qihang` reads units and crontabs under `/etc` while scanning | Intentional and read-only; without elevation write actions fail with a clear root-required message. |
+| Non-standard init directories on unusual distributions are not found | Coverage is best-effort and out of scope (please file a regular issue). |
 
 ---
 

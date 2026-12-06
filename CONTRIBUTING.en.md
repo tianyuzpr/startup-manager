@@ -51,12 +51,12 @@ Thanks for taking the time to contribute to Qihang · StartupManager. This guide
 
 | Dependency | Version | Notes |
 | --- | --- | --- |
-| Windows | 10 1607 (build 14393) or later, x64 | Target platform |
-| .NET SDK | 10.0 | Targets `net10.0-windows` |
+| Windows | 10 1607 (build 14393) or later, x64 | Build/run platform for the WPF UI and the Windows provider |
+| .NET SDK | 10.0 | The Windows UI targets `net10.0-windows`; every other project targets `net10.0` |
 | PowerShell | 7.0 or later | Build and packaging scripts use `pwsh` |
 | Inno Setup | 6.x (optional) | Only needed to build the `normal` / `runtimeless` installers locally |
 
-This is a WPF application and only builds on Windows; cross-platform development is not supported.
+The WPF UI only builds on Windows. `Core`, `Platform.Linux`, `Platform.MacOS`, `Platform.Bsd` and `Cli` build anywhere. To exercise Linux behaviour from Windows, WSL (Ubuntu) is recommended.
 
 ---
 
@@ -76,6 +76,21 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 - Self-contained single-file publishing needs `PublishReadyToRun` enabled as well to reliably produce exactly one exe.
 - If the published app shows a blank window, delete `src/StartupManager/bin`, `src/StartupManager/obj` and the old output directory, then publish again.
 - `app.manifest` declares `requireAdministrator`; start it elevated when testing service and system-task behaviour.
+
+Cross-platform CLI:
+
+```powershell
+# Run locally
+dotnet run --project src/StartupManager.Cli -- list
+
+# Publish self-contained single files
+dotnet publish src/StartupManager.Cli -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o out/linux
+dotnet publish src/StartupManager.Cli -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o out/macos
+```
+
+`qihang` subcommands: `list` / `info` / `enable` / `disable` / `start` / `stop` / `delete` / `platform`, with `--json` and `--platform`.
+
+When testing under WSL, copy the Linux binary in, `chmod +x` it, and use `sudo qihang ...` for system-level actions. **Always clean up temporary units, init scripts, crontab entries and `rc.local` when finished.**
 
 The four-variant packaging script lives in `temp/build-startupmanager.ps1`. That directory is ignored by `.gitignore`, so **never commit anything under `temp/`**.
 
@@ -106,6 +121,14 @@ Do not hard-code these values in XAML or C#, and do not add brand-name entries t
 
 ## Code conventions
 
+### Adding a platform or a source
+
+- New platform: add `src/StartupManager.Platform.<Name>/` with a class deriving from `StartupPlatformBase` plus one internal provider per source.
+- New source: implement that platform's `I<Platform>StartupSource` (`Key` / `IsAvailable` / `ScanAsync` / the four actions and four `Can*` checks), then register it in the platform class `_sources` array.
+- A provider's `IsAvailable` must return `false` when its tool is missing; it must never throw.
+- No exception may take down a whole scan; the platform class already isolates each source.
+- **Item IDs must stay stable across enable/disable** (see the `CronRebootSource` and `RcLocalSource` fixes).
+
 - C# uses file-scoped namespaces, nullable reference types and implicit usings; follow the style of the surrounding files.
 - Win32/COM interaction belongs in `Interop/` or `Services/`; the UI layer never calls P/Invoke directly.
 - Risky actions (deleting services, killing processes, writing to the registry) must go through `StartupActionService` so audit logging is never bypassed.
@@ -127,6 +150,12 @@ Do not hard-code these values in XAML or C#, and do not add brand-name entries t
 - Keys and translations must come in pairs, and the placeholders `{0}`, `{1}` must match in order and count.
 - Never hard-code the product name in a key; brand text comes from `app.props`.
 - When you add a Chinese string, review that the English reads naturally rather than literally.
+
+The cross-platform CLI currently writes its messages inline (in Chinese) and does not use `LocalizationManager` yet. When adding provider messages:
+
+- Keep sentences short and readable so they can be localised later.
+- Prefer passing through the tool output (`systemctl` / `launchctl` / `service` and so on) instead of a bare “failed”.
+- Use the same “protected” wording everywhere so the UI can render it consistently.
 
 ---
 
@@ -216,6 +245,10 @@ GPG signatures are optional; `Signed-off-by` on every commit is required.
 - [ ] `bin/`, `obj/`, `release/`, `temp/` and scratch screenshots are not committed
 - [ ] Commit message explains the change and its reason, and carries `Signed-off-by`
 - [ ] Workflow changes parse as valid YAML and every `run` script is syntactically valid
+- [ ] A new platform or source returns `false` from `IsAvailable` when its tool is missing
+- [ ] New item IDs stay stable across enable/disable
+- [ ] Protected items (critical services, system plists, package scripts) are in the refusal list
+- [ ] A scan was run on WSL or the target system and left no temporary files behind
 
 ---
 

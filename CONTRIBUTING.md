@@ -51,12 +51,12 @@
 
 | 依赖 | 版本 | 说明 |
 | --- | --- | --- |
-| Windows | 10 1607（build 14393）或更高，x64 | 目标平台 |
-| .NET SDK | 10.0 | 使用 `net10.0-windows` |
+| Windows | 10 1607（build 14393）或更高，x64 | WPF 界面与 Windows provider 的构建/运行平台 |
+| .NET SDK | 10.0 | Windows 界面使用 `net10.0-windows`，其余项目使用 `net10.0` |
 | PowerShell | 7.0 及以上 | 构建脚本与打包脚本使用 `pwsh` |
 | Inno Setup | 6.x（可选） | 仅在本地生成 `normal` / `runtimeless` 安装包时需要 |
 
-WPF 应用只能在 Windows 上构建，暂不支持跨平台开发。
+WPF 界面只能在 Windows 上构建；`Core`、`Platform.Linux`、`Platform.MacOS`、`Platform.Bsd` 与 `Cli` 可在任意平台构建。Windows 上如需验证 Linux 行为，推荐使用 WSL（Ubuntu）。
 
 ---
 
@@ -76,6 +76,21 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 - 自包含单文件必须同时开启 `PublishReadyToRun` 才能稳定只产出一个 exe。
 - 若发布后出现空白窗口，先删除 `src/StartupManager/bin`、`src/StartupManager/obj` 与旧发布目录，再重新发布。
 - 程序在 `app.manifest` 中声明了 `requireAdministrator`，调试时请以管理员身份启动以便测试服务与系统任务相关功能。
+
+跨平台 CLI：
+
+```powershell
+# 本机运行
+dotnet run --project src/StartupManager.Cli -- list
+
+# 发布为自包含单文件
+dotnet publish src/StartupManager.Cli -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o out/linux
+dotnet publish src/StartupManager.Cli -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o out/macos
+```
+
+`qihang` 子命令：`list` / `info` / `enable` / `disable` / `start` / `stop` / `delete` / `platform`，支持 `--json` 与 `--platform`。
+
+在 WSL 中验证时，把 Linux 产物拷进 WSL 后需要 `chmod +x`，系统级操作使用 `sudo qihang ...`。**测试完成后务必清理临时 unit / init 脚本 / crontab / `rc.local`**。
 
 本地四形态打包脚本位于 `temp/build-startupmanager.ps1`，该目录被 `.gitignore` 忽略，**请不要提交 `temp/` 下的任何内容**。
 
@@ -106,6 +121,14 @@ src/StartupManager.Cli/               # 跨平台命令行 qihang
 
 ## 代码约定
 
+### 新增平台或新增来源
+
+- 新平台：在 `src/StartupManager.Platform.<Name>/` 实现一个继承 `StartupPlatformBase` 的类，并为每个来源写一个内部 provider。
+- 新来源：实现该平台的 `I<Platform>StartupSource`（`Key` / `IsAvailable` / `ScanAsync` / 四个操作 + 四个 `Can*`），然后在平台类的 `_sources` 数组里注册。
+- 每个 provider 的 `IsAvailable` 必须在工具缺失时返回 `false`，不能抛异常。
+- 扫描里任何异常都不能让整个平台失败；平台类的 `ScanAsync` 已按来源隔离。
+- **启动项 ID 必须在启用/禁用前后保持稳定**（参考 `CronRebootSource` 与 `RcLocalSource` 的修复）。
+
 - C# 使用文件作用域命名空间、可空引用类型与隐式 `using`；代码风格以现有文件为准。
 - 与 Win32 / COM 交互的逻辑放在 `Interop/` 或 `Services/`，UI 层不直接调用 P/Invoke。
 - 危险操作（删除服务、结束进程、写入注册表）必须经由 `StartupActionService`，不要绕开审计日志。
@@ -127,6 +150,12 @@ src/StartupManager.Cli/               # 跨平台命令行 qihang
 - 键与译文必须成对出现，占位符 `{0}`、`{1}` 的顺序与数量必须一致。
 - 不要在键里写死产品名，品牌文案请用 `app.props` 中的字段。
 - 新增中文提示后，请同步检查英文译文是否自然，避免直译。
+
+跨平台 CLI 目前把提示文案直接写在 provider 里（中文），尚未接入 `LocalizationManager`。新增 provider 文案时请：
+
+- 使用简洁、可读的句子，便于后续接入本地化。
+- 面向用户的错误信息优先透传工具自身的输出（`systemctl` / `launchctl` / `service` 等），不要只给「失败」。
+- 保护类提示统一为「受保护」语义，便于统一展示。
 
 ---
 
@@ -216,6 +245,10 @@ Signed-off-by: Your Name <you@example.com>
 - [ ] 没有提交 `bin/`、`obj/`、`release/`、`temp/` 或临时截图
 - [ ] 提交信息说明清楚改动与原因，并带 `Signed-off-by`
 - [ ] 若涉及工作流改动，YAML 可解析且 `run` 脚本无语法错误
+- [ ] 新增平台 / 来源的 `IsAvailable` 在工具缺失时返回 `false`
+- [ ] 新增启动项 ID 在启用/禁用前后保持一致
+- [ ] 保护类项目（关键服务、系统 plist、软件包脚本）已加入拒绝名单
+- [ ] 在 WSL 或目标系统上跑过一遍扫描，没有留下临时文件
 
 ---
 

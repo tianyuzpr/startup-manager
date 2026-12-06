@@ -63,6 +63,12 @@
 - 一个声明了 `requireAdministrator` 的进程（`app.manifest`），因为它需要改写服务启动类型、注册表 Run 键与计划任务。
 - 一个会执行用户配置命令的进程：“新增启动项”支持 PowerShell、CMD 与 EXE。
 - 一个由 GitHub Actions 构建并分发的二进制。
+- 一个可直接调用系统管理工具的跨平台 CLI（`qihang`）：会以 `root` / `sudo` 身份执行 `systemctl`、`service`、`rc-update`、`launchctl`、`rcctl`、`brew`、`crontab`、`sh -c` 等命令。
+
+**CLI 的额外攻击面：**
+
+- 所有外部命令通过参数数组调用，不经 shell 拼接；但 cron / rc.local 的「立即执行」会以 `/bin/sh -c` 运行用户自己写入的命令，这是有意行为。
+- cron 与 rc.local 的启用/禁用会改写用户的 crontab 或 `/etc/rc.local`，写入内容来自用户的原始行，需保证不破坏其他行。
 
 ---
 
@@ -76,6 +82,8 @@
 | **构建供应链** | `nightly.yml` 中第三方 Action 未锁定 commit SHA，或 Release 产物与 CI 记录不可对账 | 包括校验和缺失、附件与 `create-release` 不一致 |
 | **假冒分发** | 以“高速下载 / 安全下载 / P2P 下载器”等形式捆绑或二次打包本程序，或篡改后重新签名 | 处置方式见下文“假冒分发” |
 | **运行时注入** | 攻击者向本程序注入运行时或代码，使其在管理员上下文执行非预期命令 | 程序以管理员权限运行，此类问题评级至少为 High |
+| **跨平台提权利用** | 通过平台 provider 的路径/名称处理，诱导 `qihang` 以 root 修改非预期文件或服务（路径穿越、符号链接、伪造 unit 名） | 涉及 root 执行，评级至少为 High |
+| **配置/plan 篡改** | 攻击者能写入 `~/.config/autostart`、用户 systemd unit 或 crontab 时，利用 CLI 的展示误导用户 | 与快照篡改同类，按影响评级 |
 
 **不在策略范围内（请走普通 Issue）：**
 
@@ -83,6 +91,7 @@
 - 对本程序快照或配置数据格式的建议（请用 Feature request）。
 - 功能行为争议、UI 与无障碍问题、翻译错误。
 - 开发版、夜间构建中的上述问题（请用普通 Issue）。
+- 需要本机已有 `root` 权限、且与 `qihang` 无关的 Linux / macOS 本地提权手法。
 
 ---
 
@@ -155,6 +164,9 @@
 | --- | --- |
 | 工具需要管理员权限，出现 UAC 提示 | 有意为之。缺少管理员权限时无法正确清点部分服务与任务的启动类型。 |
 | 单文件版本把内容解压到临时目录 | 有意为之，是单文件 + ReadyToRun 的必然结果。解压目录不构成信任边界，请勿以其作为完整性校验依据。 |
+| `sudo qihang disable <id>` 能改系统服务 | 有意为之。CLI 的设计目标就是替代手动执行 `systemctl disable`，只对受保护名单之外的项生效。 |
+| `qihang` 扫描时读取 `/etc` 下的 unit 与 crontab | 有意为之，只读；未提权时写入操作会明确失败并提示需要 root。 |
+| 识别不到发行版的非标准 init 目录 | 覆盖范围是 best-effort，不在策略范围内（请走普通 Issue）。 |
 
 ---
 

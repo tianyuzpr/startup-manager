@@ -99,11 +99,11 @@ Community Impact Guidelines were inspired by [Mozilla's code of conduct enforcem
 
 ## Additions for this project
 
-This project manages **Windows startup items and system services**, involves administrator rights and performs deletions that may be irreversible. The following extra rules therefore apply:
+This project manages **startup items and system services across platforms** (Windows services, registry and scheduled tasks; systemd, SysV, OpenRC, runit, XDG, cron and rc.local on Linux; launchd, Login Items and Homebrew on macOS; rc.d and rcctl on BSD), involves administrator or root rights and performs deletions that may be irreversible. The following extra rules therefore apply:
 
 | Situation | Expectation |
 | --- | --- |
-| Before filing an issue | Search existing and closed issues first to avoid duplicates, and include your Windows version and the exact build tag |
+| Before filing an issue | Search existing and closed issues first to avoid duplicates, and include your OS and distribution version, the init system (systemd / SysV / OpenRC / runit) and the exact build tag |
 | Security vulnerabilities | **Do not** discuss details in an issue or pull request; use the private channel described in [SECURITY.en.md](SECURITY.en.md) |
 | Reproducing risky actions | When steps involve deleting services, killing processes or elevation, state the risk and impact up front |
 | Disagreement | Challenge designs and code directly, but address the change, not the person |

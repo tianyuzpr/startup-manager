@@ -7,9 +7,10 @@
 <div align="center">
 
 <!-- 平台与生态 -->
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20BSD-0078D6?logo=linux)
 ![Framework](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
-![UI](https://img.shields.io/badge/UI-WPF%20(Native)-purple)
+![UI](https://img.shields.io/badge/UI-WPF%20(Native)%20%2B%20CLI-purple)
+![Version](https://img.shields.io/badge/version-2.0.0-BUILD2649-6366F1)
 
 <!-- 协议与合规 -->
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache)
@@ -18,6 +19,7 @@
 <!-- 构建流水线 -->
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=github-actions&logoColor=white)
 ![Build](https://img.shields.io/github/actions/workflow/status/tianyuzpr/startup-manager/nightly.yml?style=flat)
+![Cross-platform](https://img.shields.io/badge/CI-cross--platform.yml-2088FF?logo=github-actions&logoColor=white)
 
 </div>
 
@@ -207,12 +209,20 @@ Linux / macOS 修改系统级项目通常需要 `sudo`，Windows 需要管理员
 
 ## 权限说明
 
+### Windows
+
 应用默认以**标准权限**启动：
 
 - 可查看全部项目，可管理 HKCU 启动项。
 - Windows 服务、HKLM 启动项、系统级计划任务需要管理员权限。
 - 左下角会显示当前权限。点击 **“以管理员身份重启”** 会请求 UAC，提权后全部功能解锁。
 - 也可以直接右键 `StartupManager.exe` → **以管理员身份运行**。
+
+### Linux / macOS / BSD（CLI）
+
+- 扫描不需要提权，但部分单元/文件在未提权时状态可能显示为「状态未知」。
+- 修改系统级项目需要 `sudo qihang ...`；未提权时写入操作返回「需要 root」。
+- 用户级项目（systemd user、XDG autostart、登录项、Homebrew）无需提权，但不能用它管理系统服务。
 
 ## 安全设计
 
@@ -223,6 +233,8 @@ Linux / macOS 修改系统级项目通常需要 `sudo`，Windows 需要管理员
 - 操作日志写入 `%LOCALAPPDATA%\StartupManager\Logs`。
 - 不会自动执行启动项里的命令；所有启动/重启都必须由用户点击触发。
 - 所有数据都在本地处理，不上传网络。
+- 跨平台 CLI 使用同一套保护规则：系统关键单元、Apple 系统 plist、`/etc/init.d` 与软件包管理的服务脚本一律拒绝修改或删除。
+- CLI 的外部命令调用使用参数数组（不经 shell 拼接），避免注入；只有 cron / rc.local 的「立即执行」会以 `/bin/sh -c` 运行用户自己写入的命令。
 - 漏洞报告方式、响应时限与已知边界见 [SECURITY.md](SECURITY.md)。
 
 ## 运行
@@ -317,6 +329,37 @@ tools/generate-icon.ps1                # 重新生成应用图标
 docs/                                  # 截图
 ```
 
+## 平台能力对照
+
+| 能力 | Windows | Linux | macOS | BSD |
+| --- | --- | --- | --- | --- |
+| 服务管理 | SCM（服务 + 启动类型） | systemd / SysV / OpenRC / runit | launchd | FreeBSD rc.d / OpenBSD rcctl |
+| 登录自启动 | 注册表 Run、启动文件夹、计划任务 | XDG autostart、systemd user | launchd LaunchAgents、登录项 | rc.conf、rcctl |
+| 开机执行 | 计划任务、服务 | cron `@reboot`、`/etc/rc.local` | LaunchDaemons | rc.local（FreeBSD） |
+| 启用 / 禁用 | ✅ | ✅（systemd、init、XDG） | ✅（launchd、登录项） | ✅（rc.conf、rcctl） |
+| 启动 / 停止 | ✅ | ✅（systemd、init、XDG） | ✅（launchd、Homebrew） | ✅（rc.d、rcctl） |
+| 删除 | ✅ | 仅管理员自建的 systemd unit 与用户级 XDG 项 | 仅 Library 下的自定义 plist | ❌ 由软件包管理 |
+| 保护名单 | 关键服务、`\Microsoft\` 任务 | 关键 systemd unit | `/System` 下的 Apple plist | 关键 rc.d 服务 |
+
+`qihang list` 的 ID 前缀可直接看出来源：
+
+```text
+service:<名字>             Windows 服务
+registry:Hive:key:name     Windows 注册表 Run
+task:<完整路径>            Windows 计划任务
+systemd:<unit>             systemd 系统服务
+systemd-user:<unit>        systemd 用户服务
+init:<名字>                SysV / OpenRC / runit
+xdg:user|system:<文件>     XDG autostart
+cron:user|sys:<哈希>       cron @reboot
+rclocal:<哈希>             rc.local
+launchd:<label>            macOS launchd
+loginitem:<名字>           macOS 登录项
+brew:<名字>                Homebrew services
+freebsd-rc:<名字>          FreeBSD rc.d
+openbsd-rcctl:<名字>       OpenBSD rcctl
+```
+
 ## 技术实现
 
 - .NET 10 + WPF，无第三方 UI 框架。
@@ -342,9 +385,12 @@ docs/                                  # 截图
 - 运行状态依赖进程路径/命令行匹配。使用自定义启动器包装的脚本可能无法准确识别。
 - 删除 Windows 服务是永久操作；关键服务会被保护，但非关键服务请确认后再删。
 - 界面支持简体中文与英式英语，可在设置中切换。
-- Windows WPF 界面仅支持 Windows 10 1607 及以上；macOS / Linux / BSD 使用 CLI，界面重写在后续版本。
-- Linux / macOS / BSD 的系统级修改通常需要 `root` / `sudo`；未提权时只能读取。
-- 平台覆盖是 best-effort：非 systemd 发行版可能只识别到 SysV / OpenRC / runit 的一个子集，自编译 init 或非标准路径不会被扫描。
+- Windows WPF 界面仅支持 Windows 10 1607 及以上；macOS / Linux / BSD 目前通过 `qihang` CLI 管理，跨平台图形界面在后续版本跟进。
+- Linux / macOS / BSD 的系统级修改通常需要 `root` / `sudo`；未提权时只能读取，写入类操作会返回「需要 root」。
+- 平台覆盖是 best-effort：非 systemd 发行版可能只识别到 SysV / OpenRC / runit 的一个子集；`/etc/rc.local` 只识别未被其他注释屏蔽的命令；自编译 init 或非标准路径不会被扫描。
+- macOS 的 launchd plist 若为二进制格式，依赖 `plutil` 转换为 XML 读取；缺少 `plutil` 时该条只显示文件名。
+- Windows 计划任务通过 PowerShell 枚举，条目较多时需要数秒；只保留开机/登录触发的任务。
+- Windows 图形界面与 CLI 目前是两套 Windows 实现，尚未合并，行为以各自文档为准。
 
 ## 参与贡献
 

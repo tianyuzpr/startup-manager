@@ -6,18 +6,20 @@ A local-first, cross-platform startup-item manager. On Windows it brings autosta
 
 <div align="center">
 
-<!-- 平台与生态 -->
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows)
+<!-- Platform and ecosystem -->
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20BSD-0078D6?logo=linux)
 ![Framework](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
-![UI](https://img.shields.io/badge/UI-WPF%20(Native)-purple)
+![UI](https://img.shields.io/badge/UI-WPF%20(Native)%20%2B%20CLI-purple)
+![Version](https://img.shields.io/badge/version-2.0.0-BUILD2649-6366F1)
 
-<!-- 协议与合规 -->
+<!-- License and compliance -->
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache)
 ![Language](https://img.shields.io/badge/language-C%23%20%2F%20XAML-239120?logo=c-sharp)
 
-<!-- 构建流水线 -->
+<!-- Build pipeline -->
 ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=github-actions&logoColor=white)
 ![Build](https://img.shields.io/github/actions/workflow/status/tianyuzpr/startup-manager/nightly.yml?style=flat)
+![Cross-platform](https://img.shields.io/badge/CI-cross--platform.yml-2088FF?logo=github-actions&logoColor=white)
 
 </div>
 
@@ -207,12 +209,20 @@ Changing system-level items on Linux / macOS usually needs `sudo`; Windows needs
 
 ## Privileges
 
+### Windows
+
 The app starts with **standard privileges** by default:
 
 - All items can be viewed, and HKCU startup items can be managed.
 - Windows services, HKLM startup items and system-level scheduled tasks require administrator privileges.
 - The current privilege level is shown at the bottom left. Click **“Restart as administrator”** to request UAC; after you elevate privileges, all features are unlocked.
 - You can also right-click `StartupManager.exe` → **Run as administrator**.
+
+### Linux / macOS / BSD (CLI)
+
+- Scanning needs no elevation, but some units or files may show “unknown” state without it.
+- Changing system-level items requires `sudo qihang ...`; without it, write actions report that root is needed.
+- User-level items (systemd user units, XDG autostart, Login Items, Homebrew) need no elevation but cannot manage system services.
 
 ## Security design
 
@@ -223,6 +233,8 @@ The app starts with **standard privileges** by default:
 - Operation logs are written to `%LOCALAPPDATA%\StartupManager\Logs`.
 - The app never executes commands from startup items automatically; every start/restart must be triggered by the user.
 - All data is processed locally and is never uploaded to the network.
+- The cross-platform CLI applies the same protection rules: critical system units, Apple system plists, `/etc/init.d` scripts and package-managed service scripts are always refused.
+- Native tools are invoked with argument arrays rather than a concatenated shell string, which avoids injection; only the run-now action for cron / rc.local executes the command the user wrote through `/bin/sh -c`.
 - See [SECURITY.en.md](SECURITY.en.md) for how to report vulnerabilities, response times and known boundary cases.
 
 ## Running
@@ -318,6 +330,37 @@ tools/generate-icon.ps1                # Regenerate the application icon
 docs/                                  # Screenshots
 ```
 
+## Platform capabilities
+
+| Capability | Windows | Linux | macOS | BSD |
+| --- | --- | --- | --- | --- |
+| Service management | SCM (services and start type) | systemd / SysV / OpenRC / runit | launchd | FreeBSD rc.d / OpenBSD rcctl |
+| Logon autostart | Registry Run, Startup folders, scheduled tasks | XDG autostart, systemd user units | launchd LaunchAgents, Login Items | rc.conf, rcctl |
+| Boot-time execution | scheduled tasks, services | cron `@reboot`, `/etc/rc.local` | LaunchDaemons | rc.local (FreeBSD) |
+| Enable / disable | ✅ | ✅ (systemd, init, XDG) | ✅ (launchd, Login Items) | ✅ (rc.conf, rcctl) |
+| Start / stop | ✅ | ✅ (systemd, init, XDG) | ✅ (launchd, Homebrew) | ✅ (rc.d, rcctl) |
+| Delete | ✅ | only admin-added systemd units and user-level XDG entries | only custom plists under Library | ❌ package-managed |
+| Protection | critical services, tasks under `\Microsoft\` | critical systemd units | Apple plists under `/System` | critical rc.d services |
+
+The `qihang list` ID prefix shows where an item came from:
+
+```text
+service:<name>             Windows service
+registry:Hive:key:name     Windows registry Run
+task:<full path>           Windows scheduled task
+systemd:<unit>             systemd system service
+systemd-user:<unit>        systemd user service
+init:<name>                SysV / OpenRC / runit
+xdg:user|system:<file>     XDG autostart
+cron:user|sys:<hash>       cron @reboot
+rclocal:<hash>             rc.local
+launchd:<label>            macOS launchd
+loginitem:<name>           macOS Login Item
+brew:<name>                Homebrew services
+freebsd-rc:<name>          FreeBSD rc.d
+openbsd-rcctl:<name>       OpenBSD rcctl
+```
+
 ## Technical implementation
 
 - .NET 10 + WPF, with no third-party UI framework.
@@ -343,9 +386,12 @@ docs/                                  # Screenshots
 - Runtime state depends on process path/command-line matching. Scripts wrapped by a custom launcher may not be recognised accurately.
 - Deleting a Windows service is permanent; critical services are protected, but confirm before deleting any non-critical service.
 - The interface is available in Simplified Chinese and British English and can be switched in Settings.
-- The Windows WPF UI requires Windows 10 1607 or later; macOS / Linux / BSD use the CLI, with a rewritten UI planned for a later release.
-- System-level changes on Linux / macOS / BSD usually require `root` / `sudo`; without elevation the CLI is read-only.
-- Platform coverage is best-effort: non-systemd distributions may only expose a subset of SysV / OpenRC / runit entries, and custom init setups or non-standard paths are not scanned.
+- The Windows WPF UI requires Windows 10 1607 or later; macOS / Linux / BSD are managed through the `qihang` CLI, with a cross-platform GUI planned for a later release.
+- System-level changes on Linux / macOS / BSD usually require `root` / `sudo`; without elevation the CLI is read-only and write actions report that root is needed.
+- Platform coverage is best-effort: non-systemd distributions may only expose a subset of SysV / OpenRC / runit entries, `/etc/rc.local` only recognises commands that are not commented out for other reasons, and custom init setups or non-standard paths are not scanned.
+- Binary launchd plists rely on `plutil` to convert to XML; without it the item only shows its file name.
+- Windows scheduled tasks are enumerated through PowerShell and take a few seconds on large systems; only boot and logon triggers are kept.
+- The Windows GUI and the CLI currently use two separate Windows implementations that have not been merged, so behaviour should be read from each document.
 
 ## Contributing
 
