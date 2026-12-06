@@ -52,7 +52,7 @@
 | 依赖 | 版本 | 说明 |
 | --- | --- | --- |
 | Windows | 10 1607（build 14393）或更高，x64 | WPF 界面与 Windows provider 的构建/运行平台 |
-| .NET SDK | 10.0 | Windows 界面使用 `net10.0-windows`，其余项目使用 `net10.0` |
+| .NET SDK | 10.0.400 及以上（10.0.x） | `global.json` 把 SDK 钉在 10.0 系列并设置 `rollForward: latestFeature`，避免自动切到 .NET 11 预览版；Windows 界面使用 `net10.0-windows`，其余项目使用 `net10.0` |
 | PowerShell | 7.0 及以上 | 构建脚本与打包脚本使用 `pwsh` |
 | Inno Setup | 6.x（可选） | 仅在本地生成 `normal` / `runtimeless` 安装包时需要 |
 

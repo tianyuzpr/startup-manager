@@ -240,6 +240,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Report .NET SDK version
+        shell: pwsh
+        run: |
+          dotnet --version
+          dotnet --list-sdks
+
       - name: Install Inno Setup
         if: matrix.installer
         shell: pwsh

@@ -26,6 +26,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Report .NET SDK version
+        shell: bash
+        run: |
+          dotnet --version
+          dotnet --list-sdks
       - name: Build full solution
         run: dotnet build StartupManager.slnx -c Release
 
@@ -50,6 +56,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Report .NET SDK version
+        shell: bash
+        run: |
+          dotnet --version
+          dotnet --list-sdks
 
       - name: Build
         run: dotnet build src/StartupManager.Cli/StartupManager.Cli.csproj -c Release

@@ -52,7 +52,7 @@ Thanks for taking the time to contribute to Qihang · StartupManager. This guide
 | Dependency | Version | Notes |
 | --- | --- | --- |
 | Windows | 10 1607 (build 14393) or later, x64 | Build/run platform for the WPF UI and the Windows provider |
-| .NET SDK | 10.0 | The Windows UI targets `net10.0-windows`; every other project targets `net10.0` |
+| .NET SDK | 10.0.400 or later within 10.0.x | `global.json` pins the SDK to the 10.0 band with `rollForward: latestFeature` so an installed .NET 11 preview is never picked up; the Windows UI targets `net10.0-windows`, every other project targets `net10.0` |
 | PowerShell | 7.0 or later | Build and packaging scripts use `pwsh` |
 | Inno Setup | 6.x (optional) | Only needed to build the `normal` / `runtimeless` installers locally |
 
