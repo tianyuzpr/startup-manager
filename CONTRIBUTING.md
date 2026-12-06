@@ -94,6 +94,9 @@ src/StartupManager/
 ├─ ViewModels/             # 主界面筛选与统计
 ├─ Dialogs/                # 新增启动项、设置、确认与影响预览
 └─ Converters/             # XAML 值转换器
+src/StartupManager.Core/              # 跨平台核心（2.0+）
+src/StartupManager.Platform.*/         # Windows / Linux / macOS / BSD 提供程序
+src/StartupManager.Cli/               # 跨平台命令行 qihang
 ```
 
 **改元信息（版本、名称、发布者、仓库地址、最低系统要求）→ 只改 `build/app.props`。**

@@ -2,7 +2,7 @@
 
 # Qihang · Startup Manager
 
-A local startup-item management tool for Windows 10/11. It brings autostart entries scattered across **Windows services, registry Run keys, Startup folders and scheduled tasks** together into one interface, and provides stop, restart, enable, disable, delete, add, settings, language switching, light/dark/system appearance, Danger Zone protection and CSV export.
+A local-first, cross-platform startup-item manager. On Windows it brings autostart entries scattered across **services, registry Run keys, Startup folders and scheduled tasks** into one interface; from 2.0 it also ships a cross-platform CLI for Linux (systemd / SysV / OpenRC / runit / XDG / cron), macOS (launchd / Login Items / Homebrew) and BSD (rc.d / rcctl).
 
 <div align="center">
 
@@ -163,6 +163,48 @@ Click **Export** in the header:
 - Written as **UTF-8 with BOM**, so Chinese text opens correctly in Excel; commas, quotation marks and line breaks are escaped correctly.
 - Shows an in-app toast with the exported item count on success.
 
+## Cross-platform support (v2.0)
+
+From 2.0 the project is split into a cross-platform core, one project per platform and a frontend. The Windows UI is unchanged:
+
+| Project | TFM | Role |
+| --- | --- | --- |
+| `StartupManager` | `net10.0-windows` | Windows WPF UI (same look and behaviour) |
+| `StartupManager.Core` | `net10.0` | Models, scan/action contracts, process and command helpers |
+| `StartupManager.Platform.Windows` | `net10.0` | Services, registry Run, Startup folders, scheduled tasks |
+| `StartupManager.Platform.Linux` | `net10.0` | systemd / SysV / OpenRC / runit / XDG autostart / cron @reboot / rc.local |
+| `StartupManager.Platform.MacOS` | `net10.0` | launchd / Login Items / Homebrew services |
+| `StartupManager.Platform.Bsd` | `net10.0` | FreeBSD rc.d / OpenBSD rcctl |
+| `StartupManager.Cli` | `net10.0` | Cross-platform `qihang` command line |
+
+- **Windows**: keeps the original WPF UI, minimum **Windows 10 1607**. .NET 10 does not run on Windows XP / 7 / 8.1; an XP legacy binary would have to be maintained separately.
+- **macOS / Linux / BSD**: managed through the CLI.
+
+### CLI
+
+```powershell
+qihang list                 # scan the current platform
+qihang list --json          # machine-readable output
+qihang platform             # platform and OS information
+
+qihang info <id>
+qihang enable <id>
+qihang disable <id>
+qihang start <id>
+qihang stop <id>
+qihang delete <id>
+```
+
+Publish a self-contained single file:
+
+```powershell
+dotnet publish src/StartupManager.Cli -c Release -r linux-x64  --self-contained true -p:PublishSingleFile=true -o out/linux
+dotnet publish src/StartupManager.Cli -c Release -r osx-arm64  --self-contained true -p:PublishSingleFile=true -o out/macos
+dotnet publish src/StartupManager.Cli -c Release -r win-x64    --self-contained true -p:PublishSingleFile=true -o out/windows
+```
+
+Changing system-level items on Linux / macOS usually needs `sudo`; Windows needs administrator rights. Protected items (critical services, Apple system plists, tasks under `\Microsoft\`) are refused.
+
 ## Privileges
 
 The app starts with **standard privileges** by default:
@@ -224,9 +266,9 @@ The app name, version, publisher, copyright, runtime and packaging options all l
 <AppAddTaglineZh>脚本、程序或标准 Windows 服务，都可以交给启航托管。</AppAddTaglineZh>
 <AppAddTaglineEn>Scripts, programs and standard Windows services can all be managed by Qihang.</AppAddTaglineEn>
 <AppReleaseChannel>prerelease</AppReleaseChannel>  <!-- stable / prerelease / dev / nightly -->
-<AppVersion>1.5.0-rc1</AppVersion>        <!-- point version, without -BUILDYYWW -->
-<AppBuildNumber>BUILD2647</AppBuildNumber><!-- stable/prerelease only; YYWW = ISO year/week -->
-<AppFileVersion>1.5.0.0</AppFileVersion>  <!-- numeric only -->
+<AppVersion>2.0.0</AppVersion>        <!-- point version, without -BUILDYYWW -->
+<AppBuildNumber>BUILD2649</AppBuildNumber><!-- stable/prerelease only; YYWW = ISO year/week -->
+<AppFileVersion>2.0.0.0</AppFileVersion>  <!-- numeric only -->
 <AppCopyright>Copyright © 2026 Xiayue. Apache License 2.0.</AppCopyright>
 <AppCompany>Xiayue</AppCompany>
 <AppRepositoryUrl>https://github.com/tianyuzpr/startup-manager</AppRepositoryUrl>
@@ -247,7 +289,7 @@ The automatic build workflow supports both `nightly` and `dev` channels. When ca
 How it takes effect:
 
 - **Build time:** `StartupManager.csproj` imports the file, so the assembly name, title, product, version, company and copyright come from it, and the version shown in file properties follows automatically. `stable` / `prerelease` append `-BUILDYYWW`; `dev` / `nightly` never carry a build number.
-- **Run time:** the same file is embedded as a resource. `Services/AppInfo.cs` reads the assembly information to drive the window title, the sidebar brand, the footer line (`v1.5.0-rc1-BUILD2647  ·  Local only, data stays on this PC`), the add dialog heading, elevation messages and the scheduled-task author note.
+- **Run time:** the same file is embedded as a resource. `Services/AppInfo.cs` reads the assembly information to drive the window title, the sidebar brand, the footer line (`v2.0.0-BUILD2649  ·  Local only, data stays on this PC`), the add dialog heading, elevation messages and the scheduled-task author note.
 - After editing, just run `dotnet build` / `dotnet publish` again.
 
 > `<Task version="1.4">` in `Services/ScheduledTaskManager.cs` is the Windows Task Scheduler XML schema version, not the app version. Leave it alone.
@@ -255,19 +297,25 @@ How it takes effect:
 ## Directory structure
 
 ```text
-build/app.props         # Version, names, publisher and other build facts (the only file to edit)
-src/StartupManager/
-├─ Models/             # Startup-item models and operation requests/results
-├─ Services/           # Scanning, actions, registry, services, scheduled tasks, process probing, CSV, protection list
-├─ Localization/       # Chinese/English text, LocExtension and runtime switching
-├─ Themes/             # LightTheme / DarkTheme resource dictionaries and ThemeManager
-├─ Interop/            # SCM/process API P/Invoke
-├─ ViewModels/         # Main-window filters and statistics
-├─ Dialogs/            # Add startup item, settings and confirmation dialogues
-├─ App.xaml            # Global styles and theme-resource entry point
-└─ MainWindow.xaml     # Main window
-tools/generate-icon.ps1 # Regenerate the application icon
-docs/                   # Screenshots
+build/app.props          # Version, names, publisher and other build facts (the only file to edit)
+src/StartupManager/      # Windows WPF UI (net10.0-windows)
+├─ Models/               # Startup-item models and operation requests/results
+├─ Services/             # Scanning, actions, registry, services, scheduled tasks, process probing, CSV, protection list
+├─ Localization/         # Chinese/English text, LocExtension and runtime switching
+├─ Themes/               # LightTheme / DarkTheme resource dictionaries and ThemeManager
+├─ Interop/              # SCM/process API P/Invoke
+├─ ViewModels/           # Main-window filters and statistics
+├─ Dialogs/              # Add startup item, settings and confirmation dialogues
+├─ App.xaml              # Global styles and theme-resource entry point
+└─ MainWindow.xaml       # Main window
+src/StartupManager.Core/               # Cross-platform models, contracts and helpers (net10.0)
+src/StartupManager.Platform.Windows/   # Services / registry / Startup folders / scheduled tasks
+src/StartupManager.Platform.Linux/     # systemd / SysV / OpenRC / runit / XDG / cron / rc.local
+src/StartupManager.Platform.MacOS/     # launchd / Login Items / Homebrew services
+src/StartupManager.Platform.Bsd/       # FreeBSD rc.d / OpenBSD rcctl
+src/StartupManager.Cli/                # Cross-platform qihang CLI (net10.0)
+tools/generate-icon.ps1                # Regenerate the application icon
+docs/                                  # Screenshots
 ```
 
 ## Technical implementation
@@ -295,6 +343,9 @@ docs/                   # Screenshots
 - Runtime state depends on process path/command-line matching. Scripts wrapped by a custom launcher may not be recognised accurately.
 - Deleting a Windows service is permanent; critical services are protected, but confirm before deleting any non-critical service.
 - The interface is available in Simplified Chinese and British English and can be switched in Settings.
+- The Windows WPF UI requires Windows 10 1607 or later; macOS / Linux / BSD use the CLI, with a rewritten UI planned for a later release.
+- System-level changes on Linux / macOS / BSD usually require `root` / `sudo`; without elevation the CLI is read-only.
+- Platform coverage is best-effort: non-systemd distributions may only expose a subset of SysV / OpenRC / runit entries, and custom init setups or non-standard paths are not scanned.
 
 ## Contributing
 

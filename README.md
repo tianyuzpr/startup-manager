@@ -2,7 +2,7 @@
 
 # 启航 · 开机启动管理器
 
-一个面向 Windows 10/11 的本地启动项管理工具。它把散落在 **Windows 服务、注册表 Run、启动文件夹、计划任务** 里的开机自启动项目集中到一个界面中，并提供停止、重启、启用、禁用、删除、新增、设置、语言切换、亮色/暗黑/跟随系统外观、危险模式保护和 CSV 导出能力。
+一个本地优先的跨平台启动项管理工具。Windows 端把散落在 **服务、注册表 Run、启动文件夹、计划任务** 里的自启动项集中到一个界面；2.0 起同时提供 Linux（systemd / SysV / OpenRC / runit / XDG / cron）、macOS（launchd / 登录项 / Homebrew）与 BSD（rc.d / rcctl）的跨平台 CLI。
 
 <div align="center">
 
@@ -163,6 +163,48 @@
 - 使用 **UTF-8 with BOM** 写入，Excel 打开中文不乱码；逗号、引号和换行会正确转义。
 - 导出成功后使用应用内 Toast 提示导出数量。
 
+## 跨平台支持（v2.0）
+
+从 2.0 开始，项目拆分为「跨平台核心 + 各平台提供程序 + 前端」，Windows 界面保持不变：
+
+| 项目 | 目标框架 | 作用 |
+| --- | --- | --- |
+| `StartupManager` | `net10.0-windows` | Windows WPF 界面（视觉与交互不变） |
+| `StartupManager.Core` | `net10.0` | 模型、扫描/操作契约、进程与命令工具 |
+| `StartupManager.Platform.Windows` | `net10.0` | 服务、注册表 Run、启动文件夹、计划任务 |
+| `StartupManager.Platform.Linux` | `net10.0` | systemd / SysV / OpenRC / runit / XDG autostart / cron @reboot / rc.local |
+| `StartupManager.Platform.MacOS` | `net10.0` | launchd / 登录项 / Homebrew services |
+| `StartupManager.Platform.Bsd` | `net10.0` | FreeBSD rc.d / OpenBSD rcctl |
+| `StartupManager.Cli` | `net10.0` | 跨平台命令行 `qihang` |
+
+- **Windows**：继续使用原 WPF 界面，最低 **Windows 10 1607**。.NET 10 不支持 Windows XP / 7 / 8.1，XP 的 legacy 二进制需要单独维护。
+- **macOS / Linux / BSD**：通过 CLI 管理启动项。
+
+### CLI 用法
+
+```powershell
+qihang list                 # 扫描当前平台
+qihang list --json          # 机器可读输出
+qihang platform             # 平台与系统信息
+
+qihang info <id>
+qihang enable <id>
+qihang disable <id>
+qihang start <id>
+qihang stop <id>
+qihang delete <id>
+```
+
+发布为自包含单文件：
+
+```powershell
+dotnet publish src/StartupManager.Cli -c Release -r linux-x64  --self-contained true -p:PublishSingleFile=true -o out/linux
+dotnet publish src/StartupManager.Cli -c Release -r osx-arm64  --self-contained true -p:PublishSingleFile=true -o out/macos
+dotnet publish src/StartupManager.Cli -c Release -r win-x64    --self-contained true -p:PublishSingleFile=true -o out/windows
+```
+
+Linux / macOS 修改系统级项目通常需要 `sudo`，Windows 需要管理员权限。受保护的系统项（关键服务、Apple 系统 plist、`\Microsoft\` 计划任务等）会被拒绝修改。
+
 ## 权限说明
 
 应用默认以**标准权限**启动：
@@ -223,9 +265,9 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 <AppAddTaglineZh>脚本、程序或标准 Windows 服务，都可以交给启航托管。</AppAddTaglineZh>
 <AppAddTaglineEn>Scripts, programs and standard Windows services can all be managed by Qihang.</AppAddTaglineEn>
 <AppReleaseChannel>prerelease</AppReleaseChannel>  <!-- stable / prerelease / dev / nightly -->
-<AppVersion>1.5.0-rc1</AppVersion>        <!-- 时点版本，不包含 -BUILDYYWW -->
-<AppBuildNumber>BUILD2647</AppBuildNumber><!-- 仅 stable/prerelease 追加；YYWW 为 ISO 年/周 -->
-<AppFileVersion>1.5.0.0</AppFileVersion>  <!-- 必须是纯数字 -->
+<AppVersion>2.0.0</AppVersion>        <!-- 时点版本，不包含 -BUILDYYWW -->
+<AppBuildNumber>BUILD2649</AppBuildNumber><!-- 仅 stable/prerelease 追加；YYWW 为 ISO 年/周 -->
+<AppFileVersion>2.0.0.0</AppFileVersion>  <!-- 必须是纯数字 -->
 <AppCopyright>Copyright © 2026 Xiayue. Apache License 2.0.</AppCopyright>
 <AppCompany>Xiayue</AppCompany>
 <AppRepositoryUrl>https://github.com/tianyuzpr/startup-manager</AppRepositoryUrl>
@@ -246,7 +288,7 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 生效方式：
 
 - **编译期**：`StartupManager.csproj` 导入该文件，程序集名称、标题、产品、版本、公司、版权都来自这里，文件属性里的版本随之变化。`stable` / `prerelease` 会自动把 `AppVersion` 和 `AppBuildNumber` 拼成完整版本；`dev` / `nightly` 不追加 build 编号。
-- **运行期**：同一文件作为嵌入资源打入程序，`Services/AppInfo.cs` 读取程序集信息后驱动界面：窗口标题、侧栏品牌名、底部版本行（`v1.5.0-rc1-BUILD2647  ·  本地运行，数据不上传`）、新增对话框名称、提权提示、计划任务作者说明等。
+- **运行期**：同一文件作为嵌入资源打入程序，`Services/AppInfo.cs` 读取程序集信息后驱动界面：窗口标题、侧栏品牌名、底部版本行（`v2.0.0-BUILD2649  ·  本地运行，数据不上传`）、新增对话框名称、提权提示、计划任务作者说明等。
 - 修改后直接重新 `dotnet build` / `dotnet publish` 即可，无需改任何 XAML 或 C# 文件。
 
 > `Services/ScheduledTaskManager.cs` 里的 `<Task version="1.4">` 是 Windows 任务计划 XML 架构版本，不属于应用版本，请勿修改。
@@ -254,19 +296,25 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 ## 目录结构
 
 ```text
-build/app.props         # 版本、名称、发布者等全部可配置信息（唯一修改点）
-src/StartupManager/
-├─ Models/             # 启动项模型、操作请求/结果
-├─ Services/           # 扫描、操作、注册表、服务、计划任务、进程探测、CSV、保护名单
-├─ Localization/       # 中英文文本、LocExtension、运行时切换
-├─ Themes/             # LightTheme / DarkTheme 资源字典与 ThemeManager
-├─ Interop/            # SCM/进程 API P/Invoke
-├─ ViewModels/         # 主界面筛选与统计
-├─ Dialogs/            # 新增启动项、设置、确认操作
-├─ App.xaml            # 全局样式与主题资源入口
-└─ MainWindow.xaml     # 主界面
-tools/generate-icon.ps1 # 重新生成应用图标
-docs/                   # 截图
+build/app.props          # 版本、名称、发布者等全部可配置信息（唯一修改点）
+src/StartupManager/      # Windows WPF 界面（net10.0-windows）
+├─ Models/               # 启动项模型、操作请求/结果
+├─ Services/             # 扫描、操作、注册表、服务、计划任务、进程探测、CSV、保护名单
+├─ Localization/         # 中英文文本、LocExtension、运行时切换
+├─ Themes/               # LightTheme / DarkTheme 资源字典与 ThemeManager
+├─ Interop/              # SCM/进程 API P/Invoke
+├─ ViewModels/           # 主界面筛选与统计
+├─ Dialogs/              # 新增启动项、设置、确认操作
+├─ App.xaml              # 全局样式与主题资源入口
+└─ MainWindow.xaml       # 主界面
+src/StartupManager.Core/               # 跨平台模型、抽象与工具（net10.0）
+src/StartupManager.Platform.Windows/   # 服务 / 注册表 / 启动文件夹 / 计划任务
+src/StartupManager.Platform.Linux/     # systemd / SysV / OpenRC / runit / XDG / cron / rc.local
+src/StartupManager.Platform.MacOS/     # launchd / 登录项 / Homebrew services
+src/StartupManager.Platform.Bsd/       # FreeBSD rc.d / OpenBSD rcctl
+src/StartupManager.Cli/                # 跨平台命令行 qihang（net10.0）
+tools/generate-icon.ps1                # 重新生成应用图标
+docs/                                  # 截图
 ```
 
 ## 技术实现
@@ -294,6 +342,9 @@ docs/                   # 截图
 - 运行状态依赖进程路径/命令行匹配。使用自定义启动器包装的脚本可能无法准确识别。
 - 删除 Windows 服务是永久操作；关键服务会被保护，但非关键服务请确认后再删。
 - 界面支持简体中文与英式英语，可在设置中切换。
+- Windows WPF 界面仅支持 Windows 10 1607 及以上；macOS / Linux / BSD 使用 CLI，界面重写在后续版本。
+- Linux / macOS / BSD 的系统级修改通常需要 `root` / `sudo`；未提权时只能读取。
+- 平台覆盖是 best-effort：非 systemd 发行版可能只识别到 SysV / OpenRC / runit 的一个子集，自编译 init 或非标准路径不会被扫描。
 
 ## 参与贡献
 

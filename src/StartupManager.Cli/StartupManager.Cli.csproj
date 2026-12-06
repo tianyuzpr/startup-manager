@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\build\app.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>qihang</AssemblyName>
+    <RootNamespace>StartupManager.Cli</RootNamespace>
+    <Version>$(AppEffectiveVersion)</Version>
+    <InformationalVersion>$(AppEffectiveVersion)</InformationalVersion>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StartupManager.Core\StartupManager.Core.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.Windows\StartupManager.Platform.Windows.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.Linux\StartupManager.Platform.Linux.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.MacOS\StartupManager.Platform.MacOS.csproj" />
+    <ProjectReference Include="..\StartupManager.Platform.Bsd\StartupManager.Platform.Bsd.csproj" />
+  </ItemGroup>
+
+</Project>

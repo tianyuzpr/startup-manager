@@ -1,0 +1,71 @@
+name: Cross-platform CLI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'build/**'
+      - '.github/workflows/cross-platform.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'build/**'
+      - '.github/workflows/cross-platform.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-ui:
+    name: Windows UI (WPF)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build full solution
+        run: dotnet build StartupManager.slnx -c Release
+
+  cli:
+    name: CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            ext: .exe
+          - os: ubuntu-latest
+            rid: linux-x64
+            ext: ''
+          - os: macos-latest
+            rid: osx-arm64
+            ext: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build src/StartupManager.Cli/StartupManager.Cli.csproj -c Release
+
+      - name: Publish self-contained single file
+        run: >
+          dotnet publish src/StartupManager.Cli/StartupManager.Cli.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:PublishSingleFile=true -o out/${{ matrix.rid }}
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./out/${{ matrix.rid }}/qihang${{ matrix.ext }} --version
+          ./out/${{ matrix.rid }}/qihang${{ matrix.ext }} platform
+          ./out/${{ matrix.rid }}/qihang${{ matrix.ext }} list --json > list.json
+          test -s list.json
+          echo "scanned $(wc -c < list.json) bytes"

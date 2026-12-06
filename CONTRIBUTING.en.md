@@ -94,6 +94,9 @@ src/StartupManager/
 ├─ ViewModels/             # list filtering and statistics
 ├─ Dialogs/                # add dialog, settings, confirmations and impact preview
 └─ Converters/             # XAML value converters
+src/StartupManager.Core/              # cross-platform core (2.0+)
+src/StartupManager.Platform.*/         # Windows / Linux / macOS / BSD providers
+src/StartupManager.Cli/               # cross-platform qihang CLI
 ```
 
 **Changing metadata (version, names, publisher, repository URL, minimum Windows) means editing `build/app.props` only.**
