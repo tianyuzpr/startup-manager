@@ -549,8 +549,8 @@ jobs:
       - name: Restore
         shell: pwsh
         run: |
-          # Restore once without a RID so every project is evaluated the same way.
-          dotnet restore StartupManager.slnx
+          # Restore with the same runtime identifier publish will use, so publish does not re-resolve.
+          dotnet restore src/StartupManager.Cli/StartupManager.Cli.csproj -r win-x64
 
       - name: Publish CLI
         shell: pwsh
@@ -605,9 +605,11 @@ jobs:
           - app: cli
             project: src/StartupManager.Cli/StartupManager.Cli.csproj
             binary: qihang
+            rid: linux-x64
           - app: gui
             project: src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
             binary: qihang-gui
+            rid: linux-x64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -625,9 +627,9 @@ jobs:
       - name: Restore
         run: |
           set -euo pipefail
-          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly.
-          dotnet restore src/StartupManager.Cli/StartupManager.Cli.csproj
-          dotnet restore src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
+          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly,
+          # with the runtime identifier publish will use.
+          dotnet restore "${{ matrix.project }}" -r ${{ matrix.rid }}
 
       - name: Install build and render dependencies
         run: |
@@ -643,8 +645,6 @@ jobs:
         run: |
           set -euo pipefail
           out="publish/linux-$APP"
-          dotnet restore "${{ matrix.project }}" -r linux-x64
-
           dotnet publish "${{ matrix.project }}" \
             -c Release \
             -r linux-x64 \
@@ -716,9 +716,11 @@ jobs:
           - app: cli
             project: src/StartupManager.Cli/StartupManager.Cli.csproj
             binary: qihang
+            rid: osx-arm64
           - app: gui
             project: src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
             binary: qihang-gui
+            rid: osx-arm64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -736,9 +738,9 @@ jobs:
       - name: Restore
         run: |
           set -euo pipefail
-          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly.
-          dotnet restore src/StartupManager.Cli/StartupManager.Cli.csproj
-          dotnet restore src/StartupManager.Gui.Avalonia/StartupManager.Gui.Avalonia.csproj
+          # The solution contains the Windows-only WPF app, so restore the cross-platform projects directly,
+          # with the runtime identifier publish will use.
+          dotnet restore "${{ matrix.project }}" -r ${{ matrix.rid }}
 
       - name: Publish
         env:
@@ -747,8 +749,6 @@ jobs:
         run: |
           set -euo pipefail
           out="publish/macos-$APP"
-          dotnet restore "${{ matrix.project }}" -r osx-arm64
-
           dotnet publish "${{ matrix.project }}" \
             -c Release \
             -r osx-arm64 \
