@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using StartupManager.Core.Ai;
@@ -24,7 +27,12 @@ public partial class AiSuggestionsWindow : Window
     private readonly AiSuggestionStore _suggestionStore = new();
     private readonly AiAdvisor _advisor = new();
     private readonly AiSettings _settings;
+    private readonly StringBuilder _streamText = new();
+    private readonly Stopwatch _streamTimer = new();
     private AiSuggestionSnapshot? _snapshot;
+    private TimeSpan? _firstTokenAt;
+    private long _lastInkTick;
+    private int _inkVersion;
     private bool _cannotDeleteExpanded;
     private bool _isAnalyzing;
 
@@ -84,7 +92,18 @@ public partial class AiSuggestionsWindow : Window
         }
 
         var provider = AiProviderCatalog.Find(_snapshot.ProviderId)?.DisplayName ?? _snapshot.ProviderId;
-        SnapshotInfoText.Text = $"上次分析：{_snapshot.GeneratedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {provider} · {_snapshot.Model}";
+        var info = $"上次分析：{_snapshot.GeneratedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {provider} · {_snapshot.Model}";
+        if (_snapshot.Usage is { } usage && (usage.InputTokens > 0 || usage.OutputTokens > 0))
+        {
+            info += $" · 输入 {usage.InputTokens} / 输出 {usage.OutputTokens} tokens";
+        }
+
+        if (_snapshot.TokensPerSecond > 0)
+        {
+            info += $" · {_snapshot.TokensPerSecond:F1} tok/s";
+        }
+
+        SnapshotInfoText.Text = info;
     }
 
     private static AiSuggestionRow ToRow(AiSuggestionItem item)
@@ -136,6 +155,7 @@ public partial class AiSuggestionsWindow : Window
         _isAnalyzing = true;
         GenerateButton.IsEnabled = false;
         StatusText.Text = $"正在分析全部启动项（{_items.Count} 项）…";
+        PrepareStream();
 
         try
         {
@@ -149,12 +169,20 @@ public partial class AiSuggestionsWindow : Window
                 item.IsProtected,
                 item.Details)).ToList();
 
-            var result = await _advisor.AnalyzeAsync(_settings, items).ConfigureAwait(true);
+            var progress = new Progress<AiStreamUpdate>(OnStreamUpdate);
+            var result = await _advisor
+                .AnalyzeStreamingAsync(_settings, items, progress)
+                .ConfigureAwait(true);
+
+            _streamTimer.Stop();
             if (!result.Success)
             {
+                ShowFinalMetrics(result.Usage);
                 StatusText.Text = result.Error ?? "AI 分析失败。";
                 return;
             }
+
+            ShowFinalMetrics(result.Usage);
 
             var snapshot = AiSuggestionComposer.Compose(
                 _settings,
@@ -163,6 +191,7 @@ public partial class AiSuggestionsWindow : Window
                 result.Advice,
                 "受保护的系统服务，不能删除。",
                 "AI 未返回该项目，请重试或人工确认。");
+            FillSnapshotMetrics(snapshot, result.Usage);
 
             var saved = _suggestionStore.Save(snapshot);
             _snapshot = snapshot;
@@ -174,6 +203,7 @@ public partial class AiSuggestionsWindow : Window
         }
         catch (Exception ex)
         {
+            _streamTimer.Stop();
             StatusText.Text = $"AI 分析失败：{ex.Message}";
         }
         finally
@@ -181,6 +211,112 @@ public partial class AiSuggestionsWindow : Window
             _isAnalyzing = false;
             GenerateButton.IsEnabled = true;
         }
+    }
+
+    private void PrepareStream()
+    {
+        _streamText.Clear();
+        _firstTokenAt = null;
+        _lastInkTick = 0;
+        _inkVersion++;
+        _streamTimer.Restart();
+        StreamText.Text = string.Empty;
+        StreamHeader.Text = "流式输出";
+        StreamMetricsText.Text = "等待模型输出…";
+        StreamPanel.IsVisible = true;
+        StreamText.Opacity = 1;
+        InkBlot.Opacity = 0;
+    }
+
+    private void OnStreamUpdate(AiStreamUpdate update)
+    {
+        if (update.BatchCount > 0)
+        {
+            StreamHeader.Text = $"流式输出 · 批次 {update.BatchIndex + 1}/{update.BatchCount}";
+        }
+
+        if (string.IsNullOrEmpty(update.Delta)) return;
+
+        _streamText.Append(update.Delta);
+        var fullText = _streamText.ToString();
+        StreamText.Text = fullText.Length > 7000
+            ? "…" + fullText[^7000..]
+            : fullText;
+        StreamScroll.ScrollToEnd();
+
+        _firstTokenAt ??= _streamTimer.Elapsed;
+        PlayInkAnimation();
+        var elapsed = _streamTimer.Elapsed - _firstTokenAt.Value;
+        var seconds = Math.Max(0.001, elapsed.TotalSeconds);
+        var estimatedTokens = EstimateTokens(fullText);
+        StreamMetricsText.Text =
+            $"首字 {_firstTokenAt.Value.TotalSeconds:F2}s · {estimatedTokens / seconds:F1} tok/s · 输出 ≈{(int)Math.Round(estimatedTokens)} tokens";
+    }
+
+    private void ShowFinalMetrics(AiTokenUsage? usage)
+    {
+        var first = _firstTokenAt ?? TimeSpan.Zero;
+        var firstSeconds = _firstTokenAt?.TotalSeconds ?? _streamTimer.Elapsed.TotalSeconds;
+        var elapsed = _streamTimer.Elapsed - first;
+        var seconds = Math.Max(0.001, elapsed.TotalSeconds);
+        var estimatedTokens = (int)Math.Round(EstimateTokens(_streamText.ToString()));
+
+        if (usage is not null)
+        {
+            StreamMetricsText.Text =
+                $"首字 {firstSeconds:F2}s · {usage.OutputTokens / seconds:F1} tok/s · 开销：输入 {usage.InputTokens} / 输出 {usage.OutputTokens} tokens";
+        }
+        else
+        {
+            StreamMetricsText.Text =
+                $"首字 {firstSeconds:F2}s · {estimatedTokens / seconds:F1} tok/s · 输出 ≈{estimatedTokens} tokens";
+        }
+    }
+
+    private void FillSnapshotMetrics(AiSuggestionSnapshot snapshot, AiTokenUsage? usage)
+    {
+        var first = _firstTokenAt ?? TimeSpan.Zero;
+        var elapsed = _streamTimer.Elapsed - first;
+        var seconds = Math.Max(0.001, elapsed.TotalSeconds);
+        var output = usage?.OutputTokens ?? (int)Math.Round(EstimateTokens(_streamText.ToString()));
+
+        snapshot.Usage = usage;
+        snapshot.TokensPerSecond = output / seconds;
+        snapshot.FirstTokenSeconds = _firstTokenAt?.TotalSeconds ?? 0;
+        snapshot.ElapsedSeconds = _streamTimer.Elapsed.TotalSeconds;
+    }
+
+    private async void PlayInkAnimation()
+    {
+        var now = Environment.TickCount64;
+        if (_lastInkTick != 0 && now - _lastInkTick < 140) return;
+        _lastInkTick = now;
+        var version = ++_inkVersion;
+
+        try
+        {
+            InkBlot.Opacity = 0.30;
+            StreamText.Opacity = 0.55;
+            await Task.Delay(110);
+            if (version != _inkVersion) return;
+            InkBlot.Opacity = 0;
+            StreamText.Opacity = 1;
+        }
+        catch
+        {
+            // Animation is decorative; never disturb the request.
+        }
+    }
+
+    private static double EstimateTokens(string text)
+    {
+        var tokens = 0d;
+        foreach (var ch in text)
+        {
+            tokens += ch >= 0x2E80 ? 1d : 0.25d;
+        }
+
+        return tokens;
     }
 
     private void CannotDeleteToggle_Click(object? sender, RoutedEventArgs e)

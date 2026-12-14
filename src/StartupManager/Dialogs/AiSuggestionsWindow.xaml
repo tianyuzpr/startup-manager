@@ -150,6 +150,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -185,7 +186,71 @@
                            Foreground="{DynamicResource MutedBrush}"
                            TextWrapping="Wrap" />
 
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="20,6,20,0">
+                <Border x:Name="StreamPanel"
+                        Grid.Row="2"
+                        Margin="26,6,26,0"
+                        Visibility="Collapsed"
+                        Background="{DynamicResource PanelSecondaryBrush}"
+                        BorderBrush="{DynamicResource PanelSecondaryBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,10">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock x:Name="StreamHeader"
+                                       Text="{loc:Loc 流式输出}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource InkBrush}" />
+                            <TextBlock x:Name="StreamMetricsText"
+                                       Grid.Column="1"
+                                       HorizontalAlignment="Right"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource MutedBrush}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid Grid.Row="1"
+                              Margin="0,8,0,0"
+                              MinHeight="64"
+                              MaxHeight="160"
+                              ClipToBounds="True">
+                            <Canvas IsHitTestVisible="False" ClipToBounds="True">
+                                <Ellipse x:Name="InkBlot"
+                                         Width="320"
+                                         Height="140"
+                                         Canvas.Left="-70"
+                                         Canvas.Top="-40"
+                                         Fill="{DynamicResource AccentBrush}"
+                                         Opacity="0"
+                                         RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.Effect>
+                                        <BlurEffect Radius="38" KernelType="Gaussian" />
+                                    </Ellipse.Effect>
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform x:Name="InkScale" ScaleX="0.4" ScaleY="0.4" />
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Canvas>
+                            <ScrollViewer x:Name="StreamScroll"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          MaxHeight="160">
+                                <TextBlock x:Name="StreamText"
+                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                           FontSize="10.5"
+                                           Foreground="{DynamicResource CodeTextBrush}"
+                                           TextWrapping="Wrap"
+                                           LineHeight="16">
+                                    <TextBlock.Effect>
+                                        <BlurEffect x:Name="StreamBlur" Radius="0" />
+                                    </TextBlock.Effect>
+                                </TextBlock>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="20,6,20,0">
                     <RadioButton x:Name="TabCannotDelete"
                                  GroupName="AiTabs"
                                  Tag="cannot"
@@ -203,7 +268,7 @@
                                  Checked="AiTab_Checked" />
                 </StackPanel>
 
-                <Grid Grid.Row="3" Margin="26,10,26,0">
+                <Grid Grid.Row="4" Margin="26,10,26,0">
                     <StackPanel x:Name="CannotDeletePanel">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Button x:Name="CannotDeleteToggle"
@@ -240,7 +305,7 @@
                     </Grid>
                 </Grid>
 
-                <Grid Grid.Row="4" Margin="26,12,26,20">
+                <Grid Grid.Row="5" Margin="26,12,26,20">
                     <TextBlock Text="{loc:Loc AI 建议仅供参考；请结合实际情况判断。}"
                                FontSize="9.5"
                                Foreground="{DynamicResource MutedBrush}"

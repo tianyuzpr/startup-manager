@@ -28,6 +28,10 @@ public sealed class AiSuggestionSnapshot
     public string ProviderId { get; set; } = string.Empty;
     public string Model { get; set; } = string.Empty;
     public string Platform { get; set; } = string.Empty;
+    public AiTokenUsage? Usage { get; set; }
+    public double TokensPerSecond { get; set; }
+    public double FirstTokenSeconds { get; set; }
+    public double ElapsedSeconds { get; set; }
     public List<AiSuggestionItem> Items { get; set; } = [];
 
     public bool HasItems => Items.Count > 0;

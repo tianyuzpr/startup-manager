@@ -22,6 +22,7 @@ internal static class AiProtocol
         AiSettings settings,
         string systemPrompt,
         string userPrompt,
+        bool stream,
         out AiHttpRequest? request,
         out string? error)
     {
@@ -33,8 +34,8 @@ internal static class AiProtocol
         {
             built = settings.Format switch
             {
-                AiApiFormat.OpenAi => BuildOpenAi(settings, systemPrompt, userPrompt),
-                AiApiFormat.Anthropic => BuildAnthropic(settings, systemPrompt, userPrompt),
+                AiApiFormat.OpenAi => BuildOpenAi(settings, systemPrompt, userPrompt, stream),
+                AiApiFormat.Anthropic => BuildAnthropic(settings, systemPrompt, userPrompt, stream),
                 AiApiFormat.Custom => BuildCustom(settings, systemPrompt, userPrompt),
                 _ => throw new InvalidOperationException("不支持的 AI 调用格式。")
             };
@@ -109,23 +110,130 @@ internal static class AiProtocol
         }
     }
 
-    private static AiHttpRequest? BuildOpenAi(AiSettings settings, string systemPrompt, string userPrompt)
+    public static string? ExtractStreamDelta(AiSettings settings, JsonElement root)
+    {
+        if (settings.Format == AiApiFormat.OpenAi)
+        {
+            return TryGetPath(root, "choices[0].delta.content", out var content)
+                   && content.ValueKind == JsonValueKind.String
+                ? content.GetString()
+                : null;
+        }
+
+        if (settings.Format == AiApiFormat.Anthropic)
+        {
+            if (!root.TryGetProperty("type", out var type)
+                || type.ValueKind != JsonValueKind.String
+                || type.GetString() != "content_block_delta")
+            {
+                return null;
+            }
+
+            return root.TryGetProperty("delta", out var delta)
+                   && delta.ValueKind == JsonValueKind.Object
+                   && delta.TryGetProperty("text", out var text)
+                   && text.ValueKind == JsonValueKind.String
+                ? text.GetString()
+                : null;
+        }
+
+        return null;
+    }
+
+    public static AiTokenUsage? ExtractUsage(AiSettings settings, string responseText)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(responseText);
+            return ExtractUsage(settings, document.RootElement);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static AiTokenUsage? ExtractUsage(AiSettings settings, JsonElement root)
+    {
+        JsonElement usage;
+        if (settings.Format == AiApiFormat.OpenAi)
+        {
+            if (!root.TryGetProperty("usage", out usage) || usage.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+        }
+        else if (settings.Format == AiApiFormat.Anthropic)
+        {
+            if (!root.TryGetProperty("usage", out usage) && root.TryGetProperty("message", out var message))
+            {
+                if (!message.TryGetProperty("usage", out usage))
+                {
+                    return null;
+                }
+            }
+
+            if (usage.ValueKind != JsonValueKind.Object) return null;
+        }
+        else
+        {
+            return null;
+        }
+
+        var input = ReadInt(usage, "prompt_tokens") ?? ReadInt(usage, "input_tokens") ?? 0;
+        var output = ReadInt(usage, "completion_tokens") ?? ReadInt(usage, "output_tokens") ?? 0;
+        var cached = ReadInt(usage, "cache_read_input_tokens")
+                     ?? (usage.TryGetProperty("prompt_tokens_details", out var details)
+                         && details.ValueKind == JsonValueKind.Object
+                         ? ReadInt(details, "cached_tokens")
+                         : null)
+                     ?? 0;
+
+        if (input == 0 && output == 0 && cached == 0) return null;
+        return new AiTokenUsage(input, output, cached);
+    }
+
+    private static int? ReadInt(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var value)) return null;
+        return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
+            : null;
+    }
+
+    private static AiHttpRequest? BuildOpenAi(
+        AiSettings settings,
+        string systemPrompt,
+        string userPrompt,
+        bool stream)
     {
         if (!TryBuildUri(settings.BaseUrl, "/chat/completions", out var endpoint))
         {
             return null;
         }
 
-        var body = new
-        {
-            model = settings.Model,
-            messages = new object[]
+        object body = stream
+            ? new
             {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPrompt }
-            },
-            stream = false
-        };
+                model = settings.Model,
+                messages = new object[]
+                {
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userPrompt }
+                },
+                stream = true,
+                stream_options = new { include_usage = true }
+            }
+            : new
+            {
+                model = settings.Model,
+                messages = new object[]
+                {
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userPrompt }
+                },
+                stream = false
+            };
 
         var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(settings.ApiKey))
@@ -139,23 +247,39 @@ internal static class AiProtocol
             headers);
     }
 
-    private static AiHttpRequest? BuildAnthropic(AiSettings settings, string systemPrompt, string userPrompt)
+    private static AiHttpRequest? BuildAnthropic(
+        AiSettings settings,
+        string systemPrompt,
+        string userPrompt,
+        bool stream)
     {
         if (!TryBuildUri(settings.BaseUrl, "/messages", out var endpoint))
         {
             return null;
         }
 
-        var body = new
-        {
-            model = settings.Model,
-            max_tokens = 1200,
-            system = systemPrompt,
-            messages = new[]
+        object body = stream
+            ? new
             {
-                new { role = "user", content = userPrompt }
+                model = settings.Model,
+                max_tokens = 2000,
+                system = systemPrompt,
+                messages = new[]
+                {
+                    new { role = "user", content = userPrompt }
+                },
+                stream = true
             }
-        };
+            : new
+            {
+                model = settings.Model,
+                max_tokens = 2000,
+                system = systemPrompt,
+                messages = new[]
+                {
+                    new { role = "user", content = userPrompt }
+                }
+            };
 
         var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

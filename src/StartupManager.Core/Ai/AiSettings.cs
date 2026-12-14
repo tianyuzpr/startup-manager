@@ -210,13 +210,40 @@ public sealed record AiAdvice(
 public sealed record AiAnalysisResult(
     bool Success,
     IReadOnlyList<AiAdvice> Advice,
-    string? Error)
+    string? Error,
+    AiTokenUsage? Usage = null)
 {
-    public static AiAnalysisResult Ok(IReadOnlyList<AiAdvice> advice)
-        => new(true, advice, null);
+    public static AiAnalysisResult Ok(IReadOnlyList<AiAdvice> advice, AiTokenUsage? usage = null)
+        => new(true, advice, null, usage);
 
     public static AiAnalysisResult Fail(string error)
         => new(false, Array.Empty<AiAdvice>(), error);
+}
+
+public sealed record AiTokenUsage(
+    int InputTokens,
+    int OutputTokens,
+    int CachedInputTokens = 0)
+{
+    public int TotalTokens => InputTokens + OutputTokens;
+
+    public AiTokenUsage Add(AiTokenUsage? other)
+        => other is null
+            ? this
+            : new AiTokenUsage(
+                InputTokens + other.InputTokens,
+                OutputTokens + other.OutputTokens,
+                CachedInputTokens + other.CachedInputTokens);
+}
+
+public sealed class AiStreamUpdate
+{
+    public int BatchIndex { get; init; }
+    public int BatchCount { get; init; }
+    public string Delta { get; init; } = string.Empty;
+    public bool IsFirstToken { get; init; }
+    public bool BatchCompleted { get; init; }
+    public AiTokenUsage? Usage { get; init; }
 }
 
 /// <summary>Neutral payload sent to the model, shaped for both frontends.</summary>
