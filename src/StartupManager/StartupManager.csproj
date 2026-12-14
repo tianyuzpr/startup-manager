@@ -55,6 +55,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\StartupManager.Core\StartupManager.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The same file is also embedded so the running app can read version and names. -->
     <EmbeddedResource Include="..\..\build\app.props"
                       Link="app.props"

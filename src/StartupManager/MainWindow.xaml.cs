@@ -23,6 +23,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using StartupManager.Core.Ai;
 using StartupManager.Dialogs;
 using StartupManager.Localization;
 using StartupManager.Models;
@@ -37,7 +38,10 @@ public partial class MainWindow : Window
     private readonly StartupScanner _scanner = new();
     private readonly StartupActionService _actions = new();
     private readonly SnapshotService _snapshots = new();
+    private readonly AiSettingsStore _aiSettingsStore = new();
+    private readonly AiAdvisor _aiAdvisor = new();
     private readonly DispatcherTimer _toastTimer;
+    private AiSettings _aiSettings = new();
     private bool _isRefreshing;
     private string? _pendingSelectId;
     private SnapshotFile? _currentSnapshot;
@@ -61,6 +65,8 @@ public partial class MainWindow : Window
 
         DiffButton.IsEnabled = false;
         UpdateThemeButton();
+        _aiSettings = _aiSettingsStore.Load();
+        UpdateAiPanelVisibility();
     }
 
     public MainViewModel ViewModel { get; }
@@ -527,9 +533,122 @@ public partial class MainWindow : Window
 
         UpdateThemeButton();
         ViewModel.NotifyLanguageChanged();
+        ReloadAiSettings();
         await RefreshAsync();
         ShowToast(L.T("设置已保存。"), error: false);
     }
+
+    private void ReloadAiSettings()
+    {
+        _aiSettings = _aiSettingsStore.Load();
+        UpdateAiPanelVisibility();
+        ResetAiSuggestion();
+    }
+
+    private void UpdateAiPanelVisibility()
+    {
+        if (AiPanel is null) return;
+        AiPanel.Visibility = _aiSettings.IsReady ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ResetAiSuggestion()
+    {
+        if (AiResultText is null || AiStatusText is null || AiAnalyzeButton is null) return;
+        AiResultText.Visibility = Visibility.Collapsed;
+        AiResultText.Text = string.Empty;
+        AiStatusText.Text = string.Empty;
+        AiAnalyzeButton.IsEnabled = true;
+    }
+
+    private async void AiAnalyze_Click(object sender, RoutedEventArgs e)
+    {
+        var entry = ViewModel.SelectedEntry;
+        if (entry is null) return;
+
+        if (!_aiSettings.IsReady)
+        {
+            AiPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var requestId = entry.Id;
+        AiAnalyzeButton.IsEnabled = false;
+        AiStatusText.Text = L.T("正在请求 AI 建议…");
+        AiResultText.Visibility = Visibility.Collapsed;
+
+        try
+        {
+            var item = new AiStartupItem(
+                entry.Id,
+                entry.Name,
+                entry.KindLabel,
+                entry.ScopeLabel,
+                entry.CommandLine,
+                entry.IsEnabled,
+                entry.IsProtected,
+                entry.Description);
+
+            var result = await _aiAdvisor.AnalyzeAsync(
+                _aiSettings,
+                new[] { item },
+                L.IsEnglish);
+
+            if (ViewModel.SelectedEntry?.Id != requestId) return;
+
+            if (!result.Success)
+            {
+                AiStatusText.Text = result.Error ?? L.T("AI 分析失败。");
+                return;
+            }
+
+            var advice = result.Advice.FirstOrDefault();
+            if (advice is null)
+            {
+                AiStatusText.Text = L.T("AI 没有返回建议。");
+                return;
+            }
+
+            AiStatusText.Text = L.T("分析完成。");
+            AiResultText.Text = L.F(
+                "类别：{0}\n建议：{1}\n原因：{2}",
+                CategoryLabel(advice.Category),
+                ActionLabel(advice.Action),
+                advice.Reason);
+            AiResultText.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            if (ViewModel.SelectedEntry?.Id == requestId)
+            {
+                AiStatusText.Text = L.F("AI 分析失败：{0}", ex.Message);
+            }
+        }
+        finally
+        {
+            if (ViewModel.SelectedEntry?.Id == requestId)
+            {
+                AiAnalyzeButton.IsEnabled = true;
+            }
+        }
+    }
+
+    private static string CategoryLabel(AiAdviceCategory category) => category switch
+    {
+        AiAdviceCategory.System => L.T("系统或 Windows 自带"),
+        AiAdviceCategory.ThirdParty => L.T("第三方软件"),
+        AiAdviceCategory.Bloat => L.T("流氓软件"),
+        AiAdviceCategory.Other => L.T("其他"),
+        _ => L.T("未知")
+    };
+
+    private static string ActionLabel(AiAdviceAction action) => action switch
+    {
+        AiAdviceAction.Keep => L.T("不能关闭"),
+        AiAdviceAction.Optional => L.T("性能需要时可关闭"),
+        AiAdviceAction.Disable => L.T("建议关闭"),
+        AiAdviceAction.Review => L.T("建议人工确认"),
+        _ => L.T("建议人工确认")
+    };
 
     private void ToggleTheme_Click(object sender, RoutedEventArgs e)
     {
@@ -671,6 +790,7 @@ public partial class MainWindow : Window
 
     private void EntriesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        ResetAiSuggestion();
         if (BatchHint is null || BatchHintText is null) return;
 
         var count = EntriesList?.SelectedItems.Count ?? 0;

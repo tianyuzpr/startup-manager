@@ -834,6 +834,49 @@
                                                LineHeight="19"
                                                Margin="0,14,0,0" />
 
+                                    <Border x:Name="AiPanel"
+                                            Visibility="Collapsed"
+                                            Background="{DynamicResource PanelSecondaryBrush}"
+                                            BorderBrush="{DynamicResource PanelSecondaryBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="12"
+                                            Padding="14"
+                                            Margin="0,14,0,0">
+                                        <StackPanel>
+                                            <Grid>
+                                                <TextBlock Text="{loc:Loc AI 建议}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource InkBrush}"
+                                                           VerticalAlignment="Center" />
+                                                <Button x:Name="AiAnalyzeButton"
+                                                        Content="{loc:Loc 分析此启动项}"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        FontSize="10.5"
+                                                        Padding="9,5"
+                                                        HorizontalAlignment="Right"
+                                                        Click="AiAnalyze_Click" />
+                                            </Grid>
+                                            <TextBlock x:Name="AiStatusText"
+                                                       FontSize="10.5"
+                                                       Foreground="{DynamicResource MutedBrush}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,7,0,0" />
+                                            <TextBlock x:Name="AiResultText"
+                                                       Visibility="Collapsed"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource InkBrush}"
+                                                       TextWrapping="Wrap"
+                                                       LineHeight="18"
+                                                       Margin="0,8,0,0" />
+                                            <TextBlock Text="{loc:Loc 由设置中配置的 AI 模型生成，仅供参考；请结合实际情况判断。}"
+                                                       FontSize="9.5"
+                                                       Foreground="{DynamicResource MutedBrush}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,8,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
                                     <Border Background="{DynamicResource PanelSecondaryBrush}"
                                             BorderBrush="{DynamicResource PanelSecondaryBorderBrush}"
                                             BorderThickness="1"

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using StartupManager.Core.Abstractions;
+using StartupManager.Core.Ai;
 using StartupManager.Core.Models;
 using StartupManager.Core.Services;
 
@@ -66,6 +67,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private const string AllStates = "全部";
 
     private readonly IStartupPlatform _platform;
+    private readonly AiSettingsStore _aiSettingsStore = new();
+    private readonly AiAdvisor _aiAdvisor = new();
+    private AiSettings _aiSettings = new();
     private List<ItemRow> _all = [];
     private string _search = string.Empty;
     private string _sourceFilter = AllSources;
@@ -73,17 +77,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private ItemRow? _selected;
     private string _status = "准备就绪";
     private string _busyText = string.Empty;
+    private string _aiStatus = string.Empty;
+    private string _aiSuggestion = string.Empty;
     private bool _isBusy;
+    private bool _isAiBusy;
 
     public MainViewModel(IStartupPlatform platform)
     {
         _platform = platform;
+        _aiSettings = _aiSettingsStore.Load();
 
         RefreshCommand = new RelayCommand(() => _ = RefreshAsync());
         ToggleCommand = new RelayCommand(() => _ = RunAsync(r => _platform.SetEnabledAsync(r.Item, !r.Item.Enabled)), IsSelectedReady);
         StartCommand = new RelayCommand(() => _ = RunAsync(r => _platform.StartAsync(r.Item)), () => Selected?.CanStart == true && !IsBusy);
         StopCommand = new RelayCommand(() => _ = RunAsync(r => _platform.StopAsync(r.Item)), () => Selected?.CanStop == true && !IsBusy);
         DeleteCommand = new RelayCommand(() => _ = RunAsync(r => _platform.DeleteAsync(r.Item)), () => Selected?.CanDelete == true && !IsBusy);
+        AnalyzeCommand = new RelayCommand(
+            () => _ = AnalyzeAsync(),
+            () => Selected is not null && _aiSettings.IsReady && !IsBusy && !IsAiBusy);
+        SettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
         ToggleThemeCommand = new RelayCommand(() => ThemeRequested?.Invoke(this, EventArgs.Empty));
 
         Filtered = new ObservableCollection<ItemRow>();
@@ -94,6 +106,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? ThemeRequested;
+
+    public event EventHandler? SettingsRequested;
 
     public ObservableCollection<ItemRow> Filtered { get; }
 
@@ -110,6 +124,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand StopCommand { get; }
 
     public ICommand DeleteCommand { get; }
+
+    public ICommand AnalyzeCommand { get; }
+
+    public ICommand SettingsCommand { get; }
 
     public ICommand ToggleThemeCommand { get; }
 
@@ -156,6 +174,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Raise(nameof(HasSelection));
             Raise(nameof(HasProtection));
             Raise(nameof(ToggleLabel));
+            ResetAiSuggestion();
             RaiseCommands();
         }
     }
@@ -179,6 +198,37 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string SelectedDetails => _selected?.Details ?? string.Empty;
 
     public string SelectedProtection => _selected?.ProtectionReason ?? string.Empty;
+
+    public bool IsAiAvailable => _aiSettings.IsReady;
+
+    public bool IsAiBusy
+    {
+        get => _isAiBusy;
+        private set
+        {
+            if (!Set(ref _isAiBusy, value)) return;
+            Raise(nameof(IsIdle));
+            RaiseCommands();
+        }
+    }
+
+    public string AiStatus
+    {
+        get => _aiStatus;
+        private set => Set(ref _aiStatus, value);
+    }
+
+    public string AiSuggestion
+    {
+        get => _aiSuggestion;
+        private set
+        {
+            if (!Set(ref _aiSuggestion, value)) return;
+            Raise(nameof(HasAiSuggestion));
+        }
+    }
+
+    public bool HasAiSuggestion => !string.IsNullOrWhiteSpace(_aiSuggestion);
 
     public string ToggleLabel => _selected is null ? "启用/禁用" : (_selected.Item.Enabled ? "禁用" : "启用");
 
@@ -243,6 +293,92 @@ public sealed class MainViewModel : INotifyPropertyChanged
             IsBusy = false;
         }
     }
+
+    public void ReloadAiSettings()
+    {
+        _aiSettings = _aiSettingsStore.Load();
+        ResetAiSuggestion();
+        Raise(nameof(IsAiAvailable));
+        RaiseCommands();
+    }
+
+    private void ResetAiSuggestion()
+    {
+        AiStatus = string.Empty;
+        AiSuggestion = string.Empty;
+    }
+
+    private async Task AnalyzeAsync()
+    {
+        var row = Selected;
+        if (row is null || !_aiSettings.IsReady || IsAiBusy) return;
+
+        var requestId = row.Item.Id;
+        IsAiBusy = true;
+        AiStatus = "正在请求 AI 建议…";
+        AiSuggestion = string.Empty;
+
+        try
+        {
+            var item = new AiStartupItem(
+                row.Item.Id,
+                row.Item.Name,
+                row.Item.SourceLabel,
+                row.Item.ScopeLabel,
+                row.Item.CommandLine,
+                row.Item.Enabled,
+                row.Item.IsProtected,
+                row.Item.Details);
+
+            var result = await _aiAdvisor.AnalyzeAsync(_aiSettings, new[] { item }).ConfigureAwait(true);
+            if (Selected?.Item.Id != requestId) return;
+
+            if (!result.Success)
+            {
+                AiStatus = result.Error ?? "AI 分析失败。";
+                return;
+            }
+
+            var advice = result.Advice.FirstOrDefault();
+            if (advice is null)
+            {
+                AiStatus = "AI 没有返回建议。";
+                return;
+            }
+
+            AiStatus = "分析完成。";
+            AiSuggestion = $"类别：{CategoryLabel(advice.Category)}\n建议：{ActionLabel(advice.Action)}\n原因：{advice.Reason}";
+        }
+        catch (Exception ex)
+        {
+            if (Selected?.Item.Id == requestId)
+            {
+                AiStatus = $"AI 分析失败：{ex.Message}";
+            }
+        }
+        finally
+        {
+            IsAiBusy = false;
+        }
+    }
+
+    private static string CategoryLabel(AiAdviceCategory category) => category switch
+    {
+        AiAdviceCategory.System => "系统或 Windows 自带",
+        AiAdviceCategory.ThirdParty => "第三方软件",
+        AiAdviceCategory.Bloat => "流氓软件",
+        AiAdviceCategory.Other => "其他",
+        _ => "未知"
+    };
+
+    private static string ActionLabel(AiAdviceAction action) => action switch
+    {
+        AiAdviceAction.Keep => "不能关闭",
+        AiAdviceAction.Optional => "性能需要时可关闭",
+        AiAdviceAction.Disable => "建议关闭",
+        AiAdviceAction.Review => "建议人工确认",
+        _ => "建议人工确认"
+    };
 
     private bool IsSelectedReady() => Selected?.CanToggle == true && !IsBusy;
 
@@ -334,6 +470,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         (StartCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (StopCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (DeleteCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (AnalyzeCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (SettingsCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

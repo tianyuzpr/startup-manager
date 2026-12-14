@@ -30,8 +30,8 @@
     <AppDisplayNameEn>Qihang · Startup Manager</AppDisplayNameEn>
     <AppProductName>启航</AppProductName>
     <AppProductNameEn>Qihang</AppProductNameEn>
-    <AppTaglineZh>本地运行，数据不上传</AppTaglineZh>
-    <AppTaglineEn>Local only, data stays on this PC</AppTaglineEn>
+    <AppTaglineZh>本地运行，AI 建议可选</AppTaglineZh>
+    <AppTaglineEn>Local by default, AI advice is opt-in</AppTaglineEn>
     <AppAddTaglineZh>脚本、程序或标准 Windows 服务，都可以交给启航托管。</AppAddTaglineZh>
     <AppAddTaglineEn>Scripts, programs and standard Windows services can all be managed by Qihang.</AppAddTaglineEn>
   </PropertyGroup>

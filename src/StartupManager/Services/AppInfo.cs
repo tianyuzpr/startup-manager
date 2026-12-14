@@ -45,9 +45,9 @@ public static class AppInfo
             ? "Scripts, programs and standard Windows services can all be managed by Qihang."
             : "脚本、程序或标准 Windows 服务，都可以交给启航托管。");
 
-    public static string TaglineZh => Get("AppTaglineZh", "本地运行，数据不上传");
+    public static string TaglineZh => Get("AppTaglineZh", "本地运行，AI 建议可选");
 
-    public static string TaglineEn => Get("AppTaglineEn", "Local only, data stays on this PC");
+    public static string TaglineEn => Get("AppTaglineEn", "Local by default, AI advice is opt-in");
 
     public static string Version => AssemblyInformationalVersion;
 

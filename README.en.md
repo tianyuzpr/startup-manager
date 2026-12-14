@@ -165,6 +165,25 @@ Click **Export** in the header:
 - Written as **UTF-8 with BOM**, so Chinese text opens correctly in Excel; commas, quotation marks and line breaks are escaped correctly.
 - Shows an in-app toast with the exported item count on success.
 
+### 10. AI advice (optional)
+
+Configure it under **Settings → AI advice (optional)**:
+
+- **Provider**: built-in DeepSeek, Moonshot, OpenAI, Anthropic, or a custom provider.
+- **API format**: OpenAI, Anthropic, or a custom request template. The custom format accepts a request template, response text path, auth header and auth prefix.
+- **API endpoint**: the OpenAI format appends `/chat/completions` when needed, Anthropic appends `/messages`, and the custom format uses the address as-is.
+- **API key**, **model list** (one per line) and the **selected model**.
+
+Leaving the API key blank or leaving the whole section unset does not affect any other feature and never shows a popup; the AI area in the item details is simply hidden.
+Once configured, choose an item and press **Analyze this item**. The model classifies it and gives a category, advice and reason:
+
+1. system or Windows built-in: keep enabled;
+2. third-party software: may be disabled when performance requires it;
+3. unwanted/bloat software: recommend disabling;
+4. other: recommend manual review.
+
+The AI only advises; it never changes a startup item automatically. Requests send the current item's name, source, scope, command line and description to the model service you configured. The API key is stored in the local settings file (Windows: `%LOCALAPPDATA%\StartupManager\ai.json`) and is never written to logs.
+
 ## Cross-platform support (v2.0)
 
 From 2.0 the project is split into a cross-platform core, one project per platform and a frontend. The Windows UI is unchanged:
@@ -243,7 +262,7 @@ The app starts with **standard privileges** by default:
 - A JSON snapshot is saved to `%LOCALAPPDATA%\StartupManager\Backups` before deletion.
 - Operation logs are written to `%LOCALAPPDATA%\StartupManager\Logs`.
 - The app never executes commands from startup items automatically; every start/restart must be triggered by the user.
-- All data is processed locally and is never uploaded to the network.
+- Everything is processed locally by default; only when AI advice is configured and the user requests an analysis is the current startup item's information sent to the configured model service.
 - The cross-platform CLI applies the same protection rules: critical system units, Apple system plists, `/etc/init.d` scripts and package-managed service scripts are always refused.
 - Native tools are invoked with argument arrays rather than a concatenated shell string, which avoids injection; only the run-now action for cron / rc.local executes the command the user wrote through `/bin/sh -c`.
 - See [SECURITY.en.md](SECURITY.en.md) for how to report vulnerabilities, response times and known boundary cases.
@@ -284,8 +303,8 @@ The app name, version, publisher, copyright, runtime and packaging options all l
 <AppDisplayNameEn>Qihang · Startup Manager</AppDisplayNameEn>
 <AppProductName>启航</AppProductName>
 <AppProductNameEn>Qihang</AppProductNameEn>
-<AppTaglineZh>本地运行，数据不上传</AppTaglineZh>
-<AppTaglineEn>Local only, data stays on this PC</AppTaglineEn>
+<AppTaglineZh>本地运行，AI 建议可选</AppTaglineZh>
+<AppTaglineEn>Local by default, AI advice is opt-in</AppTaglineEn>
 <AppAddTaglineZh>脚本、程序或标准 Windows 服务，都可以交给启航托管。</AppAddTaglineZh>
 <AppAddTaglineEn>Scripts, programs and standard Windows services can all be managed by Qihang.</AppAddTaglineEn>
 <AppReleaseChannel>prerelease</AppReleaseChannel>  <!-- stable / prerelease / dev / nightly -->
@@ -312,7 +331,7 @@ The automatic build workflow supports both `nightly` and `dev` channels. When ca
 How it takes effect:
 
 - **Build time:** `StartupManager.csproj` imports the file, so the assembly name, title, product, version, company and copyright come from it, and the version shown in file properties follows automatically. `stable` / `prerelease` append `-BUILDYYWW`; `dev` / `nightly` never carry a build number.
-- **Run time:** the same file is embedded as a resource. `Services/AppInfo.cs` reads the assembly information to drive the window title, the sidebar brand, the footer line (`v2.0.0-BUILD2649  ·  Local only, data stays on this PC`), the add dialog heading, elevation messages and the scheduled-task author note.
+- **Run time:** the same file is embedded as a resource. `Services/AppInfo.cs` reads the assembly information to drive the window title, the sidebar brand, the footer line (`v2.0.0-BUILD2649  ·  Local by default, AI advice is opt-in`), the add dialog heading, elevation messages and the scheduled-task author note.
 - After editing, just run `dotnet build` / `dotnet publish` again.
 
 > `<Task version="1.4">` in `Services/ScheduledTaskManager.cs` is the Windows Task Scheduler XML schema version, not the app version. Leave it alone.
@@ -332,11 +351,13 @@ src/StartupManager/      # Windows WPF UI (net10.0-windows)
 ├─ App.xaml              # Global styles and theme-resource entry point
 └─ MainWindow.xaml       # Main window
 src/StartupManager.Core/               # Cross-platform models, contracts and helpers (net10.0)
+src/StartupManager.Core/Ai/            # AI settings and OpenAI / Anthropic / custom requests
 src/StartupManager.Platform.Windows/   # Services / registry / Startup folders / scheduled tasks
 src/StartupManager.Platform.Linux/     # systemd / SysV / OpenRC / runit / XDG / cron / rc.local
 src/StartupManager.Platform.MacOS/     # launchd / Login Items / Homebrew services
 src/StartupManager.Platform.Bsd/       # FreeBSD rc.d / OpenBSD rcctl
 src/StartupManager.Cli/                # Cross-platform qihang CLI (net10.0)
+src/StartupManager.Gui.Avalonia/       # Cross-platform qihang-gui UI (Avalonia)
 tools/generate-icon.ps1                # Regenerate the application icon
 docs/                                  # Screenshots
 ```

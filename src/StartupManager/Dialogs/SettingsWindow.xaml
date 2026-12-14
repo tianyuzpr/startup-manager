@@ -29,6 +29,118 @@
         FontFamily="{StaticResource UiFont}"
         Foreground="{DynamicResource InkBrush}">
     <Window.Resources>
+        <Style x:Key="SettingsCombo" TargetType="{x:Type ComboBox}">
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid>
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="9">
+                                <Grid>
+                                    <ContentPresenter x:Name="ContentSite"
+                                                      Margin="10,0,30,0"
+                                                      VerticalAlignment="Center"
+                                                      HorizontalAlignment="Left"
+                                                      Content="{TemplateBinding SelectionBoxItem}"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                      ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                                      ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
+                                    <TextBlock Text="&#xE70D;"
+                                               FontFamily="{StaticResource IconFont}"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource MutedBrush}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border Background="{DynamicResource PanelBrush}"
+                                        BorderBrush="{DynamicResource LineBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="9"
+                                        Margin="0,4,0,0"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SoftAccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SoftAccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsPassword" TargetType="{x:Type PasswordBox}">
+            <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
         <Style x:Key="ChoiceCard" TargetType="{x:Type RadioButton}">
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="Background" Value="{DynamicResource InputBrush}" />
@@ -187,6 +299,194 @@
                         <TextBlock Text="{loc:Loc 跟随 Windows 的亮色/暗黑设置。}"
                                    Style="{StaticResource CaptionText}"
                                    Margin="2,7,0,0" />
+
+                        <!-- AI advice (optional) -->
+                        <TextBlock Text="{loc:Loc AI 建议（可选）}"
+                                   Style="{StaticResource SectionText}"
+                                   Margin="0,24,0,0" />
+                        <TextBlock Text="{loc:Loc 配置后可在启动项详情中获取 AI 建议；不配置不影响其他功能，也不会弹窗提醒。}"
+                                   Style="{StaticResource CaptionText}"
+                                   Margin="2,5,0,0"
+                                   TextWrapping="Wrap" />
+
+                        <Border Background="{DynamicResource PanelSecondaryBrush}"
+                                BorderBrush="{DynamicResource PanelSecondaryBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="14,12"
+                                Margin="0,10,0,0">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{loc:Loc 模型提供商}"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox x:Name="AiProviderCombo"
+                                              Grid.Column="1"
+                                              Style="{StaticResource SettingsCombo}"
+                                              DisplayMemberPath="DisplayName"
+                                              SelectionChanged="AiProviderCombo_SelectionChanged" />
+                                </Grid>
+
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{loc:Loc 调用格式}"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox x:Name="AiFormatCombo"
+                                              Grid.Column="1"
+                                              Style="{StaticResource SettingsCombo}"
+                                              DisplayMemberPath="Label"
+                                              SelectionChanged="AiFormatCombo_SelectionChanged" />
+                                </Grid>
+
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{loc:Loc 调用 API 地址}"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="AiBaseUrlBox"
+                                             Grid.Column="1"
+                                             Style="{StaticResource InputTextBox}"
+                                             Padding="10,7"
+                                             FontSize="12" />
+                                </Grid>
+                                <TextBlock Text="{loc:Loc API 地址可填写完整接口；OpenAI 格式会自动补全 /chat/completions，Anthropic 会补全 /messages。}"
+                                           Style="{StaticResource CaptionText}"
+                                           Margin="104,4,0,0"
+                                           TextWrapping="Wrap" />
+
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="API Key"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" />
+                                    <PasswordBox x:Name="AiApiKeyBox"
+                                                 Grid.Column="1"
+                                                 Style="{StaticResource SettingsPassword}" />
+                                </Grid>
+                                <TextBlock Text="{loc:Loc API Key 只保存在本机配置文件中，不会写入日志。}"
+                                           Style="{StaticResource CaptionText}"
+                                           Margin="104,4,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{loc:Loc 内置服务需要填写；自定义提供商可留空。}"
+                                           Style="{StaticResource CaptionText}"
+                                           Margin="104,3,0,0"
+                                           TextWrapping="Wrap" />
+
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{loc:Loc 模型列表（每行一个）}"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Top"
+                                               Margin="0,6,0,0" />
+                                    <TextBox x:Name="AiModelsBox"
+                                             Grid.Column="1"
+                                             Style="{StaticResource InputTextBox}"
+                                             AcceptsReturn="True"
+                                             TextWrapping="NoWrap"
+                                             VerticalScrollBarVisibility="Auto"
+                                             Height="62"
+                                             Padding="10,7"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                             FontSize="11" />
+                                </Grid>
+
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{loc:Loc 选用的模型}"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="AiModelBox"
+                                             Grid.Column="1"
+                                             Style="{StaticResource InputTextBox}"
+                                             Padding="10,7"
+                                             FontSize="12" />
+                                </Grid>
+
+                                <StackPanel x:Name="AiCustomPanel"
+                                            Visibility="Collapsed"
+                                            Margin="0,10,0,0">
+                                    <TextBlock Text="{loc:Loc 自定义请求模板}"
+                                               Style="{StaticResource CaptionText}" />
+                                    <TextBlock Text="{loc:Loc 支持占位符 model、system、prompt；这些值会按 JSON 字符串转义。}"
+                                               Style="{StaticResource CaptionText}"
+                                               Margin="0,3,0,0"
+                                               TextWrapping="Wrap" />
+                                    <TextBox x:Name="AiRequestTemplateBox"
+                                             Style="{StaticResource InputTextBox}"
+                                             AcceptsReturn="True"
+                                             TextWrapping="NoWrap"
+                                             VerticalScrollBarVisibility="Auto"
+                                             HorizontalScrollBarVisibility="Auto"
+                                             Height="112"
+                                             Padding="10,7"
+                                             Margin="0,6,0,0"
+                                             FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                             FontSize="10.5" />
+
+                                    <Grid Margin="0,9,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="104" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{loc:Loc 响应文本路径}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBox x:Name="AiResponsePathBox"
+                                                 Grid.Column="1"
+                                                 Style="{StaticResource InputTextBox}"
+                                                 Padding="10,7"
+                                                 FontSize="12" />
+                                    </Grid>
+
+                                    <Grid Margin="0,9,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="104" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="6" />
+                                            <ColumnDefinition Width="130" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{loc:Loc 鉴权请求头}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBox x:Name="AiAuthHeaderBox"
+                                                 Grid.Column="1"
+                                                 Style="{StaticResource InputTextBox}"
+                                                 Padding="10,7"
+                                                 FontSize="12" />
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{loc:Loc 鉴权前缀}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="6,0,0,0" />
+                                    </Grid>
+                                    <TextBox x:Name="AiAuthPrefixBox"
+                                             Style="{StaticResource InputTextBox}"
+                                             Padding="10,7"
+                                             Margin="104,6,0,0"
+                                             FontSize="12" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
 
                         <!-- Danger mode -->
                         <Button x:Name="DangerHeaderButton"

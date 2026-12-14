@@ -165,6 +165,26 @@
 - 使用 **UTF-8 with BOM** 写入，Excel 打开中文不乱码；逗号、引号和换行会正确转义。
 - 导出成功后使用应用内 Toast 提示导出数量。
 
+### 10. AI 建议（可选）
+
+在 **设置 → AI 建议（可选）** 中配置：
+
+- **模型提供商**：内置 DeepSeek（深度求索）、Moonshot（月之暗面）、OpenAI、Anthropic，以及“自定义模型提供商”。
+- **调用格式**：OpenAI、Anthropic 或自定义请求模板；自定义格式可填写请求模板、响应文本路径、鉴权请求头和鉴权前缀。
+- **API 地址**：OpenAI 格式会自动补全 `/chat/completions`，Anthropic 格式会自动补全 `/messages`；自定义格式使用完整地址。
+- **API Key**、**模型列表**（每行一个）和**选用的模型**。
+
+不填写 API Key 或没有配置时，不会影响其他功能，也不会弹窗提醒；主界面的 AI 区域会自动隐藏。
+配置完成后，在详情面板点击 **“分析此启动项”**，AI 会按以下规则给出类别、建议和理由：
+
+1. 系统或 Windows 自带：不能关闭；
+2. 第三方软件：性能需要时可以关闭；
+3. 流氓软件：建议关闭；
+4. 其他：建议人工确认。
+
+AI 只提供建议，不会自动修改启动项。请求会把当前启动项的名称、来源、作用范围、命令行和描述发送给你配置的模型服务；
+API Key 保存在本机配置文件中（Windows 为 `%LOCALAPPDATA%\StartupManager\ai.json`），不会写入日志。
+
 ## 跨平台支持（v2.0）
 
 从 2.0 开始，项目拆分为「跨平台核心 + 各平台提供程序 + 前端」，Windows 界面保持不变：
@@ -243,7 +263,7 @@ Linux / macOS 修改系统级项目通常需要 `sudo`，Windows 需要管理员
 - 删除前保存项目快照到 `%LOCALAPPDATA%\StartupManager\Backups`。
 - 操作日志写入 `%LOCALAPPDATA%\StartupManager\Logs`。
 - 不会自动执行启动项里的命令；所有启动/重启都必须由用户点击触发。
-- 所有数据都在本地处理，不上传网络。
+- 默认所有数据都在本地处理；只有启用“AI 建议”并点击分析时，才会把当前启动项的信息发送给您配置的模型服务。
 - 跨平台 CLI 使用同一套保护规则：系统关键单元、Apple 系统 plist、`/etc/init.d` 与软件包管理的服务脚本一律拒绝修改或删除。
 - CLI 的外部命令调用使用参数数组（不经 shell 拼接），避免注入；只有 cron / rc.local 的「立即执行」会以 `/bin/sh -c` 运行用户自己写入的命令。
 - 漏洞报告方式、响应时限与已知边界见 [SECURITY.md](SECURITY.md)。
@@ -283,8 +303,8 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 <AppDisplayNameEn>Qihang · Startup Manager</AppDisplayNameEn>
 <AppProductName>启航</AppProductName>
 <AppProductNameEn>Qihang</AppProductNameEn>
-<AppTaglineZh>本地运行，数据不上传</AppTaglineZh>
-<AppTaglineEn>Local only, data stays on this PC</AppTaglineEn>
+<AppTaglineZh>本地运行，AI 建议可选</AppTaglineZh>
+<AppTaglineEn>Local by default, AI advice is opt-in</AppTaglineEn>
 <AppAddTaglineZh>脚本、程序或标准 Windows 服务，都可以交给启航托管。</AppAddTaglineZh>
 <AppAddTaglineEn>Scripts, programs and standard Windows services can all be managed by Qihang.</AppAddTaglineEn>
 <AppReleaseChannel>prerelease</AppReleaseChannel>  <!-- stable / prerelease / dev / nightly -->
@@ -311,7 +331,7 @@ dotnet publish src/StartupManager/StartupManager.csproj -c Release -r win-x64 --
 生效方式：
 
 - **编译期**：`StartupManager.csproj` 导入该文件，程序集名称、标题、产品、版本、公司、版权都来自这里，文件属性里的版本随之变化。`stable` / `prerelease` 会自动把 `AppVersion` 和 `AppBuildNumber` 拼成完整版本；`dev` / `nightly` 不追加 build 编号。
-- **运行期**：同一文件作为嵌入资源打入程序，`Services/AppInfo.cs` 读取程序集信息后驱动界面：窗口标题、侧栏品牌名、底部版本行（`v2.0.0-BUILD2649  ·  本地运行，数据不上传`）、新增对话框名称、提权提示、计划任务作者说明等。
+- **运行期**：同一文件作为嵌入资源打入程序，`Services/AppInfo.cs` 读取程序集信息后驱动界面：窗口标题、侧栏品牌名、底部版本行（`v2.0.0-BUILD2649  ·  本地运行，AI 建议可选`）、新增对话框名称、提权提示、计划任务作者说明等。
 - 修改后直接重新 `dotnet build` / `dotnet publish` 即可，无需改任何 XAML 或 C# 文件。
 
 > `Services/ScheduledTaskManager.cs` 里的 `<Task version="1.4">` 是 Windows 任务计划 XML 架构版本，不属于应用版本，请勿修改。
@@ -331,11 +351,13 @@ src/StartupManager/      # Windows WPF 界面（net10.0-windows）
 ├─ App.xaml              # 全局样式与主题资源入口
 └─ MainWindow.xaml       # 主界面
 src/StartupManager.Core/               # 跨平台模型、抽象与工具（net10.0）
+src/StartupManager.Core/Ai/            # AI 设置与 OpenAI / Anthropic / 自定义请求
 src/StartupManager.Platform.Windows/   # 服务 / 注册表 / 启动文件夹 / 计划任务
 src/StartupManager.Platform.Linux/     # systemd / SysV / OpenRC / runit / XDG / cron / rc.local
 src/StartupManager.Platform.MacOS/     # launchd / 登录项 / Homebrew services
 src/StartupManager.Platform.Bsd/       # FreeBSD rc.d / OpenBSD rcctl
 src/StartupManager.Cli/                # 跨平台命令行 qihang（net10.0）
+src/StartupManager.Gui.Avalonia/       # 跨平台图形界面 qihang-gui（Avalonia）
 tools/generate-icon.ps1                # 重新生成应用图标
 docs/                                  # 截图
 ```

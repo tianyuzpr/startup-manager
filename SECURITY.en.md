@@ -55,7 +55,7 @@ All security advisories are published under **Security → Advisories** in the r
 
 **It is not:**
 
-- A web service: no backend, no API, no accounts.
+- A web service: there is no first-party backend, API or account system; optional AI advice only calls the external model service the user configures.
 - A sync tool: it modifies nothing outside the local startup configuration and its own configuration directory.
 
 **It is:**
@@ -69,6 +69,12 @@ All security advisories are published under **Security → Advisories** in the r
 
 - Native commands are invoked with argument arrays and never concatenated into a shell string; however the run-now action for cron / rc.local executes the command the user wrote through `/bin/sh -c`, which is intentional.
 - Enabling or disabling cron and rc.local entries rewrites the user crontab or `/etc/rc.local`; content comes from the user's original line and must not damage other lines.
+
+**Optional AI advice:**
+
+- Disabled by default; no network request is made until the user configures it and asks for analysis.
+- When used, the current startup item's name, source, scope, command line and description are sent to the configured model service; this is an explicit opt-in data transfer.
+- The API key is stored in the local `ai.json` file (mode restricted to the current user on Unix) and is never written to logs.
 
 ---
 

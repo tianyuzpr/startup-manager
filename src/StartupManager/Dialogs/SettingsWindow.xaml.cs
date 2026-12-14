@@ -15,6 +15,7 @@
  */
 using System.Windows;
 using System.Windows.Input;
+using StartupManager.Core.Ai;
 using StartupManager.Localization;
 using StartupManager.Services;
 using StartupManager.Themes;
@@ -23,10 +24,101 @@ namespace StartupManager.Dialogs;
 
 public partial class SettingsWindow : Window
 {
+    private readonly AiSettingsStore _aiSettingsStore = new();
+    private readonly List<AiFormatOption> _aiFormats = [];
+    private bool _loadingAi;
+
     public SettingsWindow()
     {
         InitializeComponent();
         LoadCurrentSettings();
+        LoadAiSettings();
+    }
+
+    private sealed record AiFormatOption(AiApiFormat Format, string Label);
+
+    private void LoadAiSettings()
+    {
+        _loadingAi = true;
+        try
+        {
+            _aiFormats.Clear();
+            _aiFormats.Add(new AiFormatOption(AiApiFormat.OpenAi, "OpenAI"));
+            _aiFormats.Add(new AiFormatOption(AiApiFormat.Anthropic, "Anthropic"));
+            _aiFormats.Add(new AiFormatOption(AiApiFormat.Custom, L.T("自定义")));
+
+            AiProviderCombo.ItemsSource = AiProviderCatalog.Presets;
+            AiFormatCombo.ItemsSource = _aiFormats;
+            AiFormatCombo.DisplayMemberPath = nameof(AiFormatOption.Label);
+
+            var settings = _aiSettingsStore.Load();
+            var preset = AiProviderCatalog.Presets.FirstOrDefault(
+                             p => string.Equals(p.Id, settings.ProviderId, StringComparison.OrdinalIgnoreCase))
+                         ?? AiProviderCatalog.Custom;
+
+            AiProviderCombo.SelectedItem = preset;
+            AiFormatCombo.SelectedItem = _aiFormats.FirstOrDefault(f => f.Format == settings.Format)
+                                         ?? _aiFormats[0];
+            AiBaseUrlBox.Text = settings.BaseUrl;
+            AiApiKeyBox.Password = settings.ApiKey;
+            AiModelsBox.Text = string.Join(Environment.NewLine, settings.Models);
+            AiModelBox.Text = settings.Model;
+            AiRequestTemplateBox.Text = settings.CustomRequestTemplate;
+            AiResponsePathBox.Text = settings.CustomResponsePath;
+            AiAuthHeaderBox.Text = settings.CustomAuthHeader;
+            AiAuthPrefixBox.Text = settings.CustomAuthPrefix;
+            UpdateAiCustomVisibility();
+        }
+        finally
+        {
+            _loadingAi = false;
+        }
+    }
+
+    private void AiProviderCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingAi || AiProviderCombo.SelectedItem is not AiProviderPreset preset) return;
+
+        AiFormatCombo.SelectedItem = _aiFormats.FirstOrDefault(f => f.Format == preset.Format)
+                                     ?? _aiFormats[0];
+        AiBaseUrlBox.Text = preset.BaseUrl;
+        AiModelsBox.Text = string.Join(Environment.NewLine, preset.Models);
+        AiModelBox.Text = preset.Models.FirstOrDefault() ?? string.Empty;
+        UpdateAiCustomVisibility();
+    }
+
+    private void AiFormatCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_loadingAi) UpdateAiCustomVisibility();
+    }
+
+    private void UpdateAiCustomVisibility()
+    {
+        var format = (AiFormatCombo.SelectedItem as AiFormatOption)?.Format ?? AiApiFormat.OpenAi;
+        var isCustom = format == AiApiFormat.Custom;
+        AiCustomPanel.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!isCustom) return;
+
+        if (string.IsNullOrWhiteSpace(AiRequestTemplateBox.Text))
+        {
+            AiRequestTemplateBox.Text = AiSettings.DefaultCustomRequestTemplate;
+        }
+
+        if (string.IsNullOrWhiteSpace(AiResponsePathBox.Text))
+        {
+            AiResponsePathBox.Text = "choices[0].message.content";
+        }
+
+        if (string.IsNullOrWhiteSpace(AiAuthHeaderBox.Text))
+        {
+            AiAuthHeaderBox.Text = "Authorization";
+        }
+
+        if (string.IsNullOrWhiteSpace(AiAuthPrefixBox.Text))
+        {
+            AiAuthPrefixBox.Text = "Bearer ";
+        }
     }
 
     private void LoadCurrentSettings()
@@ -94,6 +186,32 @@ public partial class SettingsWindow : Window
             SystemServiceProtection.Save(services, RefuseDeleteCheck.IsChecked == true);
             LocalizationManager.SetLanguage(language);
             ThemeManager.Apply(theme);
+
+            var provider = AiProviderCombo.SelectedItem as AiProviderPreset ?? AiProviderCatalog.Custom;
+            var format = (AiFormatCombo.SelectedItem as AiFormatOption)?.Format ?? AiApiFormat.OpenAi;
+            var models = AiModelsBox.Text
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            var aiSettings = new AiSettings
+            {
+                ProviderId = provider.Id,
+                Format = format,
+                BaseUrl = AiBaseUrlBox.Text.Trim(),
+                ApiKey = AiApiKeyBox.Password.Trim(),
+                Model = AiModelBox.Text.Trim(),
+                Models = models,
+                CustomRequestTemplate = AiRequestTemplateBox.Text,
+                CustomResponsePath = AiResponsePathBox.Text.Trim(),
+                CustomAuthHeader = AiAuthHeaderBox.Text.Trim(),
+                CustomAuthPrefix = AiAuthPrefixBox.Text
+            };
+
+            if (!_aiSettingsStore.Save(aiSettings))
+            {
+                throw new InvalidOperationException("AI 建议设置保存失败。");
+            }
+
             DialogResult = true;
         }
         catch (Exception ex)

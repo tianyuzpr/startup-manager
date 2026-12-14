@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 
 namespace StartupManager.Gui.Avalonia;
 
@@ -17,6 +16,12 @@ public partial class MainWindow : Window
         {
             if (Application.Current is { } app) Palette.Apply(app, !Palette.IsDark);
         };
+        _viewModel.SettingsRequested += async (_, _) =>
+        {
+            var dialog = new AiSettingsWindow();
+            await dialog.ShowDialog(this);
+            _viewModel.ReloadAiSettings();
+        };
 
         DataContext = _viewModel;
         Title = $"启航 · 启动项管理器 · {_viewModel.PlatformName}";
@@ -25,6 +30,4 @@ public partial class MainWindow : Window
     }
 
     public MainViewModel ViewModel => _viewModel;
-
-    private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 }

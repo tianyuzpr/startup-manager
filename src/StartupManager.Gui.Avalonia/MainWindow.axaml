@@ -40,6 +40,9 @@
                     <Button Grid.Column="1" Content="🌓" Margin="8,0,0,0" Padding="10,6"
                             Command="{Binding ToggleThemeCommand}" ToolTip.Tip="切换主题" />
                 </Grid>
+                <Button Content="AI 设置" Command="{Binding SettingsCommand}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Margin="0,8,0,0" />
             </StackPanel>
         </Border>
 
@@ -113,6 +116,24 @@
                         <TextBlock Classes="caption" Text="{Binding SelectedEnabled, StringFormat='启用：{0}'}" />
                         <TextBlock Classes="caption" Text="{Binding SelectedState, StringFormat='状态：{0}'}" />
                     </StackPanel>
+
+                    <Border IsVisible="{Binding IsAiAvailable}"
+                            Background="{DynamicResource QhSurfaceAlt}"
+                            BorderBrush="{DynamicResource QhBorder}"
+                            BorderThickness="1" CornerRadius="10" Padding="12,10">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="AI 建议" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="分析此启动项" Command="{Binding AnalyzeCommand}"
+                                        Padding="10,5" FontSize="12" />
+                            </Grid>
+                            <TextBlock Classes="caption" Text="{Binding AiStatus}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding AiSuggestion}" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasAiSuggestion}" />
+                            <TextBlock Classes="caption" Text="由设置中配置的 AI 模型生成，仅供参考；请结合实际情况判断。"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
