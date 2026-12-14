@@ -185,6 +185,10 @@
 AI 只提供建议，不会自动修改启动项。请求会把当前启动项的名称、来源、作用范围、命令行和描述发送给你配置的模型服务；
 API Key 保存在本机配置文件中（Windows 为 `%LOCALAPPDATA%\StartupManager\ai.json`），不会写入日志。
 
+详情面板里还有 **“分析全部启动项”**：它会跳过受保护项目，把所有启动项按每批 25 条交给 AI，并在面板中列出
+“名称 · 类别 · 建议 — 理由”。模型名称与调用地址会随提供商预设更新，如 DeepSeek 使用 `deepseek-flash` / `deepseek-v4-pro`，
+Moonshot 使用 `kimi-k3.1-pro` 系列，OpenAI 使用 GPT-6 / GPT-5.x，Anthropic 使用 Claude Opus/Sonnet 4.6 与 Haiku 4.5。
+
 ## 跨平台支持（v2.0）
 
 从 2.0 开始，项目拆分为「跨平台核心 + 各平台提供程序 + 前端」，Windows 界面保持不变：
