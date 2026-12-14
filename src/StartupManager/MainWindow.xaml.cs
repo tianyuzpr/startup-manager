@@ -553,11 +553,12 @@ public partial class MainWindow : Window
 
     private void ResetAiSuggestion()
     {
-        if (AiResultText is null || AiStatusText is null || AiAnalyzeButton is null) return;
+        if (AiResultText is null || AiStatusText is null || AiAnalyzeButton is null || AiAnalyzeAllButton is null) return;
         AiResultText.Visibility = Visibility.Collapsed;
         AiResultText.Text = string.Empty;
         AiStatusText.Text = string.Empty;
         AiAnalyzeButton.IsEnabled = true;
+        AiAnalyzeAllButton.IsEnabled = true;
     }
 
     private async void AiAnalyze_Click(object sender, RoutedEventArgs e)
@@ -573,6 +574,7 @@ public partial class MainWindow : Window
 
         var requestId = entry.Id;
         AiAnalyzeButton.IsEnabled = false;
+        AiAnalyzeAllButton.IsEnabled = false;
         AiStatusText.Text = L.T("正在请求 AI 建议…");
         AiResultText.Visibility = Visibility.Collapsed;
 
@@ -628,7 +630,65 @@ public partial class MainWindow : Window
             if (ViewModel.SelectedEntry?.Id == requestId)
             {
                 AiAnalyzeButton.IsEnabled = true;
+                AiAnalyzeAllButton.IsEnabled = true;
             }
+        }
+    }
+
+    private async void AiAnalyzeAll_Click(object sender, RoutedEventArgs e)
+    {
+        var entries = ViewModel.AllEntries
+            .Where(entry => !entry.IsProtected)
+            .ToList();
+        if (entries.Count == 0 || !_aiSettings.IsReady) return;
+
+        AiAnalyzeButton.IsEnabled = false;
+        AiAnalyzeAllButton.IsEnabled = false;
+        AiStatusText.Text = L.F("正在分析全部启动项（{0} 项）…", entries.Count);
+        AiResultText.Visibility = Visibility.Collapsed;
+
+        try
+        {
+            var items = entries.Select(entry => new AiStartupItem(
+                entry.Id,
+                entry.Name,
+                entry.KindLabel,
+                entry.ScopeLabel,
+                entry.CommandLine,
+                entry.IsEnabled,
+                entry.IsProtected,
+                entry.Description)).ToList();
+
+            var result = await _aiAdvisor.AnalyzeAsync(_aiSettings, items, L.IsEnglish);
+            if (!result.Success)
+            {
+                AiStatusText.Text = result.Error ?? L.T("AI 分析失败。");
+                return;
+            }
+
+            var byId = entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
+            var lines = new List<string>();
+            foreach (var advice in result.Advice)
+            {
+                if (!byId.TryGetValue(advice.Id, out var entry)) continue;
+                var reason = string.IsNullOrWhiteSpace(advice.Reason) ? "—" : advice.Reason;
+                lines.Add($"{entry.Name} · {CategoryLabel(advice.Category)} · {ActionLabel(advice.Action)} — {reason}");
+            }
+
+            AiStatusText.Text = lines.Count == 0
+                ? L.T("AI 没有返回建议。")
+                : L.F("已分析 {0} 项。", lines.Count);
+            AiResultText.Text = string.Join("\n", lines);
+            AiResultText.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            AiStatusText.Text = L.F("AI 分析失败：{0}", ex.Message);
+        }
+        finally
+        {
+            AiAnalyzeButton.IsEnabled = true;
+            AiAnalyzeAllButton.IsEnabled = true;
         }
     }
 

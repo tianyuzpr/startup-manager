@@ -856,6 +856,14 @@
                                                         Padding="9,5"
                                                         HorizontalAlignment="Right"
                                                         Click="AiAnalyze_Click" />
+                                                <Button x:Name="AiAnalyzeAllButton"
+                                                        Content="{loc:Loc 分析全部启动项}"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        FontSize="10.5"
+                                                        Padding="9,5"
+                                                        HorizontalAlignment="Right"
+                                                        Margin="0,0,104,0"
+                                                        Click="AiAnalyzeAll_Click" />
                                             </Grid>
                                             <TextBlock x:Name="AiStatusText"
                                                        FontSize="10.5"
