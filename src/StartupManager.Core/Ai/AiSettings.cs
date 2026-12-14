@@ -38,29 +38,29 @@ public static class AiProviderCatalog
             "deepseek",
             "DeepSeek（深度求索）",
             AiApiFormat.OpenAi,
-            "https://api.deepseek.com/v1",
-            ["deepseek-chat", "deepseek-reasoner"],
+            "https://api.deepseek.com",
+            ["deepseek-flash", "deepseek-v4-pro"],
             RequiresApiKey: true),
         new(
             "moonshot",
             "Moonshot（月之暗面）",
             AiApiFormat.OpenAi,
             "https://api.moonshot.cn/v1",
-            ["moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"],
+            ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed", "kimi-k3", "kimi-k2.7-code"],
             RequiresApiKey: true),
         new(
             "openai",
             "OpenAI",
             AiApiFormat.OpenAi,
             "https://api.openai.com/v1",
-            ["gpt-4o-mini", "gpt-4.1-mini", "gpt-5-mini"],
+            ["gpt-6-sol", "gpt-6-luna", "gpt-6-astra", "gpt-5.5", "gpt-5.4-mini", "gpt-5.4-nano"],
             RequiresApiKey: true),
         new(
             "anthropic",
             "Anthropic（Claude）",
             AiApiFormat.Anthropic,
             "https://api.anthropic.com/v1",
-            ["claude-sonnet-4-5", "claude-3-5-haiku-latest"],
+            ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5"],
             RequiresApiKey: true),
         new(
             CustomId,
@@ -96,10 +96,10 @@ public sealed class AiSettings
 
     public string ProviderId { get; set; } = "deepseek";
     public AiApiFormat Format { get; set; } = AiApiFormat.OpenAi;
-    public string BaseUrl { get; set; } = "https://api.deepseek.com/v1";
+    public string BaseUrl { get; set; } = "https://api.deepseek.com";
     public string ApiKey { get; set; } = string.Empty;
-    public string Model { get; set; } = "deepseek-chat";
-    public List<string> Models { get; set; } = ["deepseek-chat", "deepseek-reasoner"];
+    public string Model { get; set; } = "deepseek-flash";
+    public List<string> Models { get; set; } = ["deepseek-flash", "deepseek-v4-pro"];
     public int TimeoutSeconds { get; set; } = 60;
 
     // Only used when Format is Custom.
