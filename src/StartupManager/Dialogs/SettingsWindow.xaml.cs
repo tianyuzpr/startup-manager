@@ -154,6 +154,23 @@ public partial class SettingsWindow : Window
     private void DangerHeader_Click(object sender, RoutedEventArgs e)
     {
         var expanded = DangerContent.Visibility != Visibility.Visible;
+        if (expanded)
+        {
+            var confirm = new ConfirmDialog(
+                L.T("打开危险模式"),
+                L.T("危险模式中的设置会降低系统安全性，只有在明确了解后果时才建议修改。是否继续？"),
+                confirmText: L.T("继续"),
+                danger: true)
+            {
+                Owner = this
+            };
+
+            if (confirm.ShowDialog() != true)
+            {
+                return;
+            }
+        }
+
         DangerContent.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         DangerChevron.Text = expanded ? "\uE70E" : "\uE70D";
     }
