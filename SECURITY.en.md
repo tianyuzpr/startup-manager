@@ -75,6 +75,7 @@ All security advisories are published under **Security → Advisories** in the r
 - Disabled by default; no network request is made until the user configures it and asks for analysis.
 - When used, the current startup item's name, source, scope, command line and description are sent to the configured model service; this is an explicit opt-in data transfer.
 - The API key is stored in the local `ai.json` file (mode restricted to the current user on Unix) and is never written to logs.
+- The latest analyze-all result is stored locally in `ai-suggestions.json` with item names, commands and advice; it is not uploaded and can be deleted by the user.
 
 ---
 

@@ -43,6 +43,11 @@
                 <Button Content="AI 设置" Command="{Binding SettingsCommand}"
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                         Margin="0,8,0,0" />
+                <Button Content="AI 建议" Command="{Binding SuggestionsCommand}"
+                        IsVisible="{Binding IsAiAvailable}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Margin="0,8,0,0"
+                        ToolTip.Tip="查看全部启动项的 AI 建议" />
             </StackPanel>
         </Border>
 
@@ -122,12 +127,10 @@
                             BorderBrush="{DynamicResource QhBorder}"
                             BorderThickness="1" CornerRadius="10" Padding="12,10">
                         <StackPanel Spacing="6">
-                            <Grid ColumnDefinitions="*,Auto,Auto">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Text="AI 建议" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <Button Grid.Column="1" Content="分析此启动项" Command="{Binding AnalyzeCommand}"
                                         Padding="10,5" FontSize="12" />
-                                <Button Grid.Column="2" Content="分析全部" Command="{Binding AnalyzeAllCommand}"
-                                        Padding="10,5" FontSize="12" Margin="6,0,0,0" />
                             </Grid>
                             <TextBlock Classes="caption" Text="{Binding AiStatus}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding AiSuggestion}" TextWrapping="Wrap"

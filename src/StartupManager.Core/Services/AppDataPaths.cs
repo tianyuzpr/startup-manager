@@ -11,6 +11,8 @@ public static class AppDataPaths
 
     public static string AiSettingsFile => Path.Combine(Root, "ai.json");
 
+    public static string AiSuggestionsFile => Path.Combine(Root, "ai-suggestions.json");
+
     private static string ResolveRoot()
     {
         if (OperatingSystem.IsWindows())

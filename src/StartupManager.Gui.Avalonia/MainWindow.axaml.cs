@@ -22,6 +22,11 @@ public partial class MainWindow : Window
             await dialog.ShowDialog(this);
             _viewModel.ReloadAiSettings();
         };
+        _viewModel.SuggestionsRequested += async (_, _) =>
+        {
+            var dialog = new AiSuggestionsWindow(_viewModel.AllItems);
+            await dialog.ShowDialog(this);
+        };
 
         DataContext = _viewModel;
         Title = $"启航 · 启动项管理器 · {_viewModel.PlatformName}";

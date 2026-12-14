@@ -95,9 +95,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         AnalyzeCommand = new RelayCommand(
             () => _ = AnalyzeAsync(),
             () => Selected is not null && _aiSettings.IsReady && !IsBusy && !IsAiBusy);
-        AnalyzeAllCommand = new RelayCommand(
-            () => _ = AnalyzeAllAsync(),
-            () => _all.Count > 0 && _aiSettings.IsReady && !IsBusy && !IsAiBusy);
+        SuggestionsCommand = new RelayCommand(() => SuggestionsRequested?.Invoke(this, EventArgs.Empty));
         SettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
         ToggleThemeCommand = new RelayCommand(() => ThemeRequested?.Invoke(this, EventArgs.Empty));
 
@@ -111,6 +109,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public event EventHandler? ThemeRequested;
 
     public event EventHandler? SettingsRequested;
+
+    public event EventHandler? SuggestionsRequested;
 
     public ObservableCollection<ItemRow> Filtered { get; }
 
@@ -130,7 +130,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public ICommand AnalyzeCommand { get; }
 
-    public ICommand AnalyzeAllCommand { get; }
+    public ICommand SuggestionsCommand { get; }
 
     public ICommand SettingsCommand { get; }
 
@@ -265,6 +265,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Used by the headless self test to prove the list rendered.</summary>
     public int VisibleCount => Filtered.Count;
 
+    public IReadOnlyList<StartupItem> AllItems => _all.Select(row => row.Item).ToList();
+
     public async Task RefreshAsync()
     {
         if (IsBusy) return;
@@ -360,59 +362,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 AiStatus = $"AI 分析失败：{ex.Message}";
             }
-        }
-        finally
-        {
-            IsAiBusy = false;
-        }
-    }
-
-    private async Task AnalyzeAllAsync()
-    {
-        if (!_aiSettings.IsReady || IsAiBusy) return;
-
-        var items = _all
-            .Where(row => !row.Item.IsProtected)
-            .Select(row => new AiStartupItem(
-                row.Item.Id,
-                row.Item.Name,
-                row.Item.SourceLabel,
-                row.Item.ScopeLabel,
-                row.Item.CommandLine,
-                row.Item.Enabled,
-                row.Item.IsProtected,
-                row.Item.Details))
-            .ToList();
-        if (items.Count == 0) return;
-
-        IsAiBusy = true;
-        AiStatus = $"正在分析全部启动项（{items.Count} 项）…";
-        AiSuggestion = string.Empty;
-
-        try
-        {
-            var result = await _aiAdvisor.AnalyzeAsync(_aiSettings, items).ConfigureAwait(true);
-            if (!result.Success)
-            {
-                AiStatus = result.Error ?? "AI 分析失败。";
-                return;
-            }
-
-            var byId = _all.ToDictionary(row => row.Item.Id, StringComparer.Ordinal);
-            var lines = new List<string>();
-            foreach (var advice in result.Advice)
-            {
-                if (!byId.TryGetValue(advice.Id, out var row)) continue;
-                var reason = string.IsNullOrWhiteSpace(advice.Reason) ? "—" : advice.Reason;
-                lines.Add($"{row.Item.Name} · {CategoryLabel(advice.Category)} · {ActionLabel(advice.Action)} — {reason}");
-            }
-
-            AiStatus = lines.Count == 0 ? "AI 没有返回建议。" : $"已分析 {lines.Count} 项。";
-            AiSuggestion = string.Join("\n", lines);
-        }
-        catch (Exception ex)
-        {
-            AiStatus = $"AI 分析失败：{ex.Message}";
         }
         finally
         {
@@ -529,7 +478,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         (StopCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (DeleteCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (AnalyzeCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        (AnalyzeAllCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (SuggestionsCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (SettingsCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }
 

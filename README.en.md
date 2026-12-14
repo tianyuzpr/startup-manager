@@ -184,7 +184,7 @@ Once configured, choose an item and press **Analyze this item**. The model class
 
 The AI only advises; it never changes a startup item automatically. Requests send the current item's name, source, scope, command line and description to the model service you configured. The API key is stored in the local settings file (Windows: `%LOCALAPPDATA%\StartupManager\ai.json`) and is never written to logs.
 
-The detail panel also has **Analyze all items**: protected entries are skipped, the rest are sent to the model in batches of 25, and the panel lists each result as "name · category · advice — reason". Provider presets track current model names: DeepSeek `deepseek-flash` / `deepseek-v4-pro`, the Kimi K3.1 Pro series, OpenAI GPT-6 / GPT-5.x, and Claude Opus/Sonnet 4.6 with Haiku 4.5.
+Once an API is configured, an **AI advice** entry appears in the sidebar; without configuration it is hidden by default. Its dedicated window splits the results for all startup items into three tabs: **cannot delete**, **optional**, and **remove**; the cannot-delete list is collapsed by default. Results are saved as JSON in `%LOCALAPPDATA%\StartupManager\ai-suggestions.json`, so closing the window or restarting the app keeps them until you choose **Analyze again**. Provider presets track current model names: DeepSeek `deepseek-flash` / `deepseek-v4-pro`, the Kimi K3.1 Pro series, OpenAI GPT-6 / GPT-5.x, and Claude Opus/Sonnet 4.6 with Haiku 4.5.
 
 ## Cross-platform support (v2.0)
 
