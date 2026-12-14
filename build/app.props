@@ -62,7 +62,7 @@
       Update it with AppVersion for stable/pre-release releases. Dev and
       nightly builds must leave it out of their version (the workflow does).
     -->
-    <AppBuildNumber>BUILD2649</AppBuildNumber>
+    <AppBuildNumber>BUILD2651</AppBuildNumber>
 
     <!-- Stable and pre-release only; dev/nightly never contain a build number. -->
     <AppEffectiveVersion Condition="'$(AppReleaseChannel)' == 'stable' or '$(AppReleaseChannel)' == 'prerelease'">$(AppVersion)-$(AppBuildNumber)</AppEffectiveVersion>

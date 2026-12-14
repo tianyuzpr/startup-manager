@@ -10,7 +10,7 @@ A local-first, cross-platform startup-item manager. On Windows it brings autosta
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20BSD-0078D6?logo=linux)
 ![Framework](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 ![UI](https://img.shields.io/badge/UI-WPF%20(Native)%20%2B%20CLI-purple)
-![Version](https://img.shields.io/badge/version-2.0.0-BUILD2649-6366F1)
+![Version](https://img.shields.io/badge/version-2.0.0-BUILD2651-6366F1)
 
 <!-- License and compliance -->
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache)
@@ -311,7 +311,7 @@ The app name, version, publisher, copyright, runtime and packaging options all l
 <AppAddTaglineEn>Scripts, programs and standard Windows services can all be managed by Qihang.</AppAddTaglineEn>
 <AppReleaseChannel>prerelease</AppReleaseChannel>  <!-- stable / prerelease / dev / nightly -->
 <AppVersion>2.0.0</AppVersion>        <!-- point version, without -BUILDYYWW -->
-<AppBuildNumber>BUILD2649</AppBuildNumber><!-- stable/prerelease only; YYWW = ISO year/week -->
+<AppBuildNumber>BUILD2651</AppBuildNumber><!-- stable/prerelease only; YYWW = ISO year/week -->
 <AppFileVersion>2.0.0.0</AppFileVersion>  <!-- numeric only -->
 <AppCopyright>Copyright © 2026 Xiayue. Apache License 2.0.</AppCopyright>
 <AppCompany>Xiayue</AppCompany>
@@ -333,7 +333,7 @@ The automatic build workflow supports both `nightly` and `dev` channels. When ca
 How it takes effect:
 
 - **Build time:** `StartupManager.csproj` imports the file, so the assembly name, title, product, version, company and copyright come from it, and the version shown in file properties follows automatically. `stable` / `prerelease` append `-BUILDYYWW`; `dev` / `nightly` never carry a build number.
-- **Run time:** the same file is embedded as a resource. `Services/AppInfo.cs` reads the assembly information to drive the window title, the sidebar brand, the footer line (`v2.0.0-BUILD2649  ·  Local by default, AI advice is opt-in`), the add dialog heading, elevation messages and the scheduled-task author note.
+- **Run time:** the same file is embedded as a resource. `Services/AppInfo.cs` reads the assembly information to drive the window title, the sidebar brand, the footer line (`v2.0.0-BUILD2651  ·  Local by default, AI advice is opt-in`), the add dialog heading, elevation messages and the scheduled-task author note.
 - After editing, just run `dotnet build` / `dotnet publish` again.
 
 > `<Task version="1.4">` in `Services/ScheduledTaskManager.cs` is the Windows Task Scheduler XML schema version, not the app version. Leave it alone.
